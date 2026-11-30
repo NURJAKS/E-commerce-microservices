@@ -33,8 +33,7 @@ async function handleRegister() {
       <div>
         <h1 class="text-2xl font-extrabold text-white">Create Account</h1>
         <p class="mt-1 text-xs text-slate-400">
-          Registers via Auth Service, issues 15m JWT + 7d Refresh Token, and
-          sends a welcome email to Mailpit.
+          Sign up for faster checkout, saved carts, and instant order tracking.
         </p>
       </div>
 
@@ -44,7 +43,7 @@ async function handleRegister() {
         class="flex w-full items-center justify-center gap-2.5 rounded-xl border border-slate-700 bg-slate-950 py-2.5 text-sm font-semibold text-white hover:bg-slate-800 transition"
       >
         <span class="text-base font-black text-indigo-400">G</span>
-        <span>Sign up with Google (OAuth 2.0)</span>
+        <span>Sign up with Google</span>
       </a>
 
       <div class="relative flex items-center">

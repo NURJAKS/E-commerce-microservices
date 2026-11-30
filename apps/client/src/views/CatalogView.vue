@@ -41,7 +41,7 @@ const sortOptions = computed<
         {
           value: 'relevance' as SortValue,
           label: 'Best Match',
-          hint: 'FTS + Trigram',
+          hint: 'Relevance',
         },
       ]
     : []),
@@ -229,8 +229,8 @@ async function handleNotifyStock(product: ProductDto) {
           Premium Tech &amp; Accessories
         </h1>
         <p class="text-sm text-slate-300 leading-relaxed">
-          Typo-tolerant PostgreSQL full-text &amp; trigram search, real-time
-          filters, and Redis-powered trending queries.
+          Smart search, instant filters, and curated tech essentials delivered
+          fast.
         </p>
 
         <!-- Promo Code Badges -->
@@ -302,7 +302,7 @@ async function handleNotifyStock(product: ProductDto) {
               @focus="showSuggestions = catalogStore.suggestions.length > 0"
               @blur="closeSuggestionsDelayed"
               type="text"
-              placeholder='Search (try "keybord" or "headfones")...'
+              placeholder="Search products, categories, or brands..."
               data-testid="catalog-search-input"
               class="w-full rounded-xl border border-slate-800 bg-slate-950/90 pl-10 pr-4 py-2 text-sm text-white placeholder-slate-500 transition-all duration-200 hover:border-slate-700 focus:border-indigo-500/80 focus:ring-2 focus:ring-indigo-500/20 focus:outline-none"
             />
@@ -662,8 +662,8 @@ async function handleNotifyStock(product: ProductDto) {
         <h2 class="text-sm font-bold uppercase tracking-wider text-slate-300">
           Recently Viewed
         </h2>
-        <span class="text-[11px] font-mono text-slate-500">
-          Redis Sorted Set (ZREVRANGE)
+        <span class="text-xs text-slate-500">
+          Pick up where you left off
         </span>
       </div>
 

@@ -24,19 +24,19 @@ onMounted(async () => {
       await cartStore.fetchCart();
       toastStore.show(
         'Signed in with Google',
-        'Google OAuth 2.0 session established.',
+        'Welcome back! You are now signed in.',
         'success',
       );
       router.replace('/');
     } catch {
-      errorMsg.value = 'Could not complete Google OAuth session';
+      errorMsg.value = 'Could not complete Google sign-in. Please try again.';
     }
   } else if (route.query.oauth_error) {
     const err = String(route.query.oauth_error);
     errorMsg.value =
       err === 'google_not_configured'
-        ? 'Google OAuth is not configured yet (set GOOGLE_CLIENT_ID & GOOGLE_CLIENT_SECRET in .env).'
-        : `Google OAuth sign-in failed (${err}).`;
+        ? 'Google sign-in is currently unavailable. Please sign in with email.'
+        : 'Google sign-in could not be completed. Please try again.';
   }
 });
 
@@ -71,19 +71,18 @@ async function handleLogin() {
       <div>
         <h1 class="text-2xl font-extrabold text-white">Sign In</h1>
         <p class="mt-1 text-xs text-slate-400">
-          Access your Redis cart, orders, active sessions, and real-time
-          notifications.
+          Access your cart, order history, and account security settings.
         </p>
       </div>
 
-      <!-- Google OAuth 2.0 Button -->
+      <!-- Google Sign-In Button -->
       <a
         href="/api/auth/google"
         data-testid="google-oauth-btn"
         class="flex w-full items-center justify-center gap-2.5 rounded-xl border border-slate-700 bg-slate-950 py-2.5 text-sm font-semibold text-white hover:bg-slate-800 transition"
       >
         <span class="text-base font-black text-indigo-400">G</span>
-        <span>Continue with Google (OAuth 2.0)</span>
+        <span>Continue with Google</span>
       </a>
 
       <div class="relative flex items-center">

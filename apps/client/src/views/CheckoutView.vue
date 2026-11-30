@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
+import { FileText } from 'lucide-vue-next';
 import type {
   InvoiceDownloadResponse,
   OrderDto,
@@ -131,24 +132,24 @@ const statusLabel = computed(() => {
   if (!order.value) return '';
   switch (order.value.status) {
     case 'PAID':
-      return 'Paid (PAID)';
+      return 'Paid';
     case 'REFUNDING':
-      return 'Processing Refund (REFUNDING)';
+      return 'Processing Refund';
     case 'REFUNDED':
-      return 'Refunded & Restocked (REFUNDED)';
+      return 'Refunded';
     case 'FAILED':
-      return 'Payment Failed — Stock Restored (FAILED)';
+      return 'Payment Failed';
     case 'CANCELLED':
-      return 'Cancelled (CANCELLED)';
+      return 'Cancelled';
     default:
-      return 'Processing Saga (PENDING)';
+      return 'Processing Order';
   }
 });
 </script>
 
 <template>
   <div v-if="loading" class="py-16 text-center text-slate-400">
-    Loading order &amp; Saga state...
+    Loading order details...
   </div>
 
   <div v-else-if="order" class="max-w-3xl mx-auto space-y-6">
@@ -161,13 +162,13 @@ const statusLabel = computed(() => {
       >
         <div>
           <span class="text-xs font-semibold uppercase tracking-wider text-indigo-400">
-            Choreography Saga Order
+            Order Summary
           </span>
           <h1 class="mt-1 text-2xl font-extrabold text-white">
             Order #{{ order.id.slice(0, 8) }}
           </h1>
           <p class="text-xs text-slate-400 mt-0.5">
-            Created {{ new Date(order.createdAt).toLocaleString() }}
+            Placed {{ new Date(order.createdAt).toLocaleString() }}
           </p>
         </div>
 
@@ -189,20 +190,20 @@ const statusLabel = computed(() => {
         </span>
       </div>
 
-      <!-- Visual Choreography Saga Pipeline -->
+      <!-- Order Progress Steps -->
       <div class="space-y-3">
         <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">
-          RabbitMQ Topic Exchange (`shop.events`) Saga Flow
+          Order Progress
         </h3>
         <div class="grid grid-cols-1 gap-3 sm:grid-cols-4">
           <div
             class="rounded-xl border border-emerald-500/30 bg-emerald-950/20 p-3.5"
           >
             <div class="text-xs font-bold text-emerald-400">
-              1. order.created
+              1. Order Placed
             </div>
             <p class="mt-1 text-[11px] text-slate-300">
-              Order saved (PENDING) &amp; Redis cart cleared
+              Order received and confirmed
             </p>
           </div>
 
@@ -222,13 +223,13 @@ const statusLabel = computed(() => {
                   : 'text-emerald-400'
               "
             >
-              2. catalog.stock.*
+              2. Inventory
             </div>
             <p class="mt-1 text-[11px] text-slate-300">
               {{
                 order.status === 'CANCELLED'
-                  ? 'Out of stock rejection'
-                  : 'Atomic SQL stock reserved'
+                  ? 'Item out of stock'
+                  : 'Items reserved for you'
               }}
             </p>
           </div>
@@ -237,7 +238,7 @@ const statusLabel = computed(() => {
             class="rounded-xl border p-3.5"
             :class="{
               'border-emerald-500/30 bg-emerald-950/20':
-                order.status === 'PAID',
+                order.status === 'PAID' || order.status === 'REFUNDED',
               'border-rose-500/30 bg-rose-950/20': order.status === 'FAILED',
               'border-slate-800 bg-slate-950/40':
                 order.status === 'PENDING' || order.status === 'CANCELLED',
@@ -246,21 +247,24 @@ const statusLabel = computed(() => {
             <div
               class="text-xs font-bold"
               :class="{
-                'text-emerald-400': order.status === 'PAID',
+                'text-emerald-400':
+                  order.status === 'PAID' || order.status === 'REFUNDED',
                 'text-rose-400': order.status === 'FAILED',
                 'text-slate-400':
                   order.status === 'PENDING' || order.status === 'CANCELLED',
               }"
             >
-              3. payment.*
+              3. Payment
             </div>
             <p class="mt-1 text-[11px] text-slate-300">
               {{
                 order.status === 'PAID'
-                  ? `Tx: ${payment?.transactionId || 'Confirmed'}`
-                  : order.status === 'FAILED'
-                    ? 'Declined -> Stock Compensated'
-                    : 'Awaiting gateway'
+                  ? `Confirmed (${payment?.transactionId?.slice(0, 12) || 'Paid'})`
+                  : order.status === 'REFUNDED'
+                    ? 'Payment refunded'
+                    : order.status === 'FAILED'
+                      ? 'Payment declined'
+                      : 'Processing payment'
               }}
             </p>
           </div>
@@ -269,7 +273,7 @@ const statusLabel = computed(() => {
             class="rounded-xl border p-3.5"
             :class="{
               'border-emerald-500/30 bg-emerald-950/20':
-                order.status === 'PAID',
+                order.status === 'PAID' || order.status === 'REFUNDED',
               'border-rose-500/30 bg-rose-950/20':
                 order.status === 'FAILED' || order.status === 'CANCELLED',
               'border-slate-800 bg-slate-950/40': order.status === 'PENDING',
@@ -278,16 +282,17 @@ const statusLabel = computed(() => {
             <div
               class="text-xs font-bold"
               :class="{
-                'text-emerald-400': order.status === 'PAID',
+                'text-emerald-400':
+                  order.status === 'PAID' || order.status === 'REFUNDED',
                 'text-rose-400':
                   order.status === 'FAILED' || order.status === 'CANCELLED',
                 'text-slate-400': order.status === 'PENDING',
               }"
             >
-              4. Notification
+              4. Confirmation
             </div>
             <p class="mt-1 text-[11px] text-slate-300">
-              Mailpit SMTP email + WebSocket push
+              Receipt sent to your email
             </p>
           </div>
         </div>
@@ -329,7 +334,7 @@ const statusLabel = computed(() => {
           </span>
         </div>
 
-        <!-- Private MinIO PDF Receipt Download (60s Presigned GET URL) -->
+        <!-- PDF Receipt Download -->
         <div
           v-if="
             order.status === 'PAID' ||
@@ -341,19 +346,19 @@ const statusLabel = computed(() => {
           <div class="text-xs text-emerald-200">
             <span class="font-bold">Official PDF Receipt</span>
             <span class="block text-[11px] text-slate-400">
-              Stored in private MinIO bucket — downloaded via IDOR-checked 60s
-              Presigned GET URL.
+              Download a PDF copy of your receipt for your records.
             </span>
           </div>
           <button
             data-testid="download-invoice-pdf-btn"
             :disabled="invoiceLoading"
             @click="handleDownloadInvoice"
-            class="rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-500 disabled:opacity-50 transition"
+            class="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-500 disabled:opacity-50 transition"
           >
-            {{
-              invoiceLoading ? 'Signing 60s URL...' : '📄 Download Receipt (PDF)'
-            }}
+            <FileText class="h-3.5 w-3.5" />
+            <span>
+              {{ invoiceLoading ? 'Preparing PDF...' : 'Download Receipt (PDF)' }}
+            </span>
           </button>
         </div>
         <p v-if="invoiceError" class="text-xs font-medium text-rose-400">
@@ -361,7 +366,7 @@ const statusLabel = computed(() => {
         </p>
       </div>
 
-      <!-- Stripe Checkout Redirect Card (shown when STRIPE_SECRET_KEY Test Mode is enabled) -->
+      <!-- Stripe Checkout Redirect Card -->
       <div
         v-if="order.status === 'PENDING' && payment?.checkoutUrl"
         class="rounded-xl border border-indigo-500/40 bg-indigo-950/30 p-5 space-y-3"
@@ -369,12 +374,10 @@ const statusLabel = computed(() => {
         <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h3 class="text-sm font-bold text-indigo-200">
-              Complete Payment on Stripe Checkout (Test Mode)
+              Complete Payment
             </h3>
             <p class="mt-1 text-xs text-slate-300">
-              Test cards: <code class="text-emerald-300">4242 4242 4242 4242</code>
-              (success) or <code class="text-rose-300">4000 0000 0000 0002</code>
-              (decline → Saga stock rollback).
+              Continue to our secure Stripe checkout page to finalize your order.
             </p>
           </div>
           <a
@@ -387,20 +390,18 @@ const statusLabel = computed(() => {
         </div>
       </div>
 
-      <!-- Refund Saga Controls (Visible for PAID, REFUNDING, REFUNDED) -->
+      <!-- Refund Controls -->
       <div
         v-if="order.status === 'PAID'"
         class="rounded-xl border border-violet-500/30 bg-violet-950/20 p-5 space-y-3"
       >
         <div class="flex flex-col gap-1">
           <h3 class="text-sm font-bold text-violet-200">
-            Request Refund (Choreography Refund Saga)
+            Request a Refund
           </h3>
           <p class="text-xs text-slate-400">
-            Triggers <code class="text-violet-300">order.refund_requested</code>
-            → idempotent payment refund → stock restoration +
-            <code class="text-violet-300">StockMovement</code> audit → Mailpit
-            receipt &amp; WebSocket update.
+            Need to cancel? Request a full refund and we will process it back to
+            your original payment method.
           </p>
         </div>
 
@@ -431,10 +432,10 @@ const statusLabel = computed(() => {
         class="rounded-xl border border-violet-500/40 bg-violet-950/30 p-4 text-xs text-violet-200 flex flex-wrap items-center justify-between gap-2"
       >
         <span>
-          Refund completed &amp; inventory restocked via Refund Saga.
+          Your refund has been completed.
         </span>
         <span class="font-mono font-bold text-violet-300">
-          Refund Tx: {{ payment.refundTransactionId }}
+          Reference: {{ payment.refundTransactionId }}
         </span>
       </div>
     </div>

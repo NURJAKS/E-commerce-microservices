@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
+import { Bell, Check } from 'lucide-vue-next';
 import type { ProductDto, ProductReviewsResponse } from '@shop/contracts';
 import { useCatalogStore } from '../stores/catalog.store';
 import { useCartStore } from '../stores/cart.store';
@@ -112,8 +113,8 @@ async function handleSubmitReview() {
     });
     reviewComment.value = '';
     toastStore.show(
-      'Verified Review Published',
-      'Product rating updated and Redis cache invalidated.',
+      'Review Published',
+      'Thank you for sharing your verified review.',
       'success',
     );
     const [updatedProd, updatedReviews] = await Promise.all([
@@ -236,14 +237,15 @@ async function handleSubmitReview() {
             data-testid="detail-add-to-cart-btn"
             class="rounded-xl bg-indigo-600 px-8 py-3.5 text-sm font-semibold text-white shadow-lg shadow-indigo-600/30 transition hover:bg-indigo-500"
           >
-            Add to Redis Cart
+            Add to Cart
           </button>
 
           <div
             v-else-if="stockAlertSubscribed"
-            class="rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-5 py-3 text-xs font-bold text-emerald-300"
+            class="inline-flex items-center gap-2 rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-5 py-3 text-xs font-bold text-emerald-300"
           >
-            ✓ Back-in-Stock Alert Active (Email &amp; WebSocket)
+            <Check class="h-4 w-4" />
+            <span>Back-in-Stock Alert Active</span>
           </div>
 
           <form
@@ -263,13 +265,16 @@ async function handleSubmitReview() {
               type="submit"
               :disabled="subscribingAlert"
               data-testid="detail-notify-stock-btn"
-              class="rounded-xl border border-amber-500/40 bg-amber-500/20 px-6 py-3 text-xs font-bold text-amber-200 hover:bg-amber-500/30 disabled:opacity-50 transition"
+              class="inline-flex items-center gap-2 rounded-xl border border-amber-500/40 bg-amber-500/20 px-6 py-3 text-xs font-bold text-amber-200 hover:bg-amber-500/30 disabled:opacity-50 transition"
             >
-              {{
-                subscribingAlert
-                  ? 'Subscribing...'
-                  : '🔔 Notify When Back in Stock'
-              }}
+              <Bell class="h-3.5 w-3.5" />
+              <span>
+                {{
+                  subscribingAlert
+                    ? 'Subscribing...'
+                    : 'Notify When Back in Stock'
+                }}
+              </span>
             </button>
           </form>
         </div>
@@ -286,12 +291,10 @@ async function handleSubmitReview() {
       >
         <div>
           <h2 class="text-xl font-extrabold text-white">
-            Verified Purchase Reviews
+            Verified Customer Reviews
           </h2>
           <p class="text-xs text-slate-400">
-            Powered by local <code class="text-indigo-300">payment.succeeded</code>
-            event projections in <code class="text-indigo-300">catalog_db</code>
-            (zero cross-DB joins).
+            All reviews are verified from confirmed NovaShop purchases.
           </p>
         </div>
         <div class="text-right">
@@ -362,8 +365,8 @@ async function handleSubmitReview() {
       >
         {{
           authStore.isAuthenticated
-            ? 'Only customers who have purchased this product (status PAID) can leave a Verified Purchase review.'
-            : 'Sign in and purchase this item to leave a Verified Purchase review.'
+            ? 'Only customers who have purchased this product can leave a verified review.'
+            : 'Sign in and purchase this item to leave a verified review.'
         }}
       </div>
 

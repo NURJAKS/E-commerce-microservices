@@ -42,15 +42,15 @@ async function handleRevokeSession(sessionId: string) {
   try {
     await authStore.revokeSession(sessionId);
     toastStore.show(
-      'Session Terminated',
-      'Refresh token family revoked and active JWT blacklisted in Redis.',
+      'Session Ended',
+      'That device has been signed out of your account.',
       'success',
     );
     await loadSessions();
   } catch (err: any) {
     toastStore.show(
-      'Revoke Failed',
-      err?.response?.data?.message || 'Could not terminate session',
+      'Sign Out Failed',
+      err?.response?.data?.message || 'Could not end session',
       'error',
     );
   }
@@ -60,8 +60,8 @@ async function handleRevokeAll() {
   try {
     await authStore.revokeAllSessions();
     toastStore.show(
-      'Logged Out Everywhere',
-      'All device sessions revoked and active JWT tokens blacklisted in Redis.',
+      'Signed Out Everywhere',
+      'You have been signed out from all devices.',
       'info',
     );
     router.push('/login');
@@ -97,7 +97,7 @@ async function handleEnable2fa() {
     totpCode.value = '';
     toastStore.show(
       '2FA Enabled',
-      'Google Authenticator TOTP protection is now active on your account.',
+      'Two-factor authentication is now active on your account.',
       'success',
     );
   } catch (err: any) {
@@ -144,16 +144,14 @@ async function handleDisable2fa() {
           Account Security &amp; Active Sessions
         </h1>
         <p class="mt-1 text-xs text-slate-400">
-          Protected by Refresh Token Rotation with
-          <code class="text-indigo-300">familyId</code> Reuse Detection,
-          instant Redis JWT Blacklisting, and RFC 6238 TOTP 2FA.
+          Manage signed-in devices and protect your account with two-factor
+          authentication.
         </p>
       </div>
       <div class="text-xs text-right text-slate-300">
         <div class="font-bold text-white">{{ authStore.user?.email }}</div>
         <div class="text-[11px] text-indigo-400">
-          Role: {{ authStore.user?.role }} · Provider:
-          {{ authStore.user?.authProvider || 'LOCAL' }}
+          Account: {{ authStore.user?.role }}
         </div>
       </div>
     </section>
@@ -170,8 +168,8 @@ async function handleDisable2fa() {
             Active Device Sessions ({{ sessions.length }})
           </h2>
           <p class="text-xs text-slate-400">
-            Replaying a rotated refresh token automatically revokes the entire
-            session family and blacklists active access tokens in Redis.
+            Review devices currently signed into your account and sign out any
+            you don't recognize.
           </p>
         </div>
 
@@ -210,13 +208,12 @@ async function handleDisable2fa() {
                 Current Device
               </span>
             </div>
-            <p class="text-xs text-slate-400 font-mono">
-              IP: {{ s.ipAddress || 'unknown' }} · Family:
-              {{ s.familyId.slice(0, 8) }}
+            <p class="text-xs text-slate-400">
+              IP Address: {{ s.ipAddress || 'Unavailable' }}
             </p>
             <p class="text-[11px] text-slate-500">
               Signed in {{ new Date(s.createdAt).toLocaleString() }} · Last
-              rotated {{ new Date(s.lastUsedAt).toLocaleString() }}
+              active {{ new Date(s.lastUsedAt).toLocaleString() }}
             </p>
           </div>
 
@@ -224,13 +221,13 @@ async function handleDisable2fa() {
             @click="handleRevokeSession(s.id)"
             class="rounded-lg border border-rose-500/30 bg-rose-950/30 px-3 py-1.5 text-xs font-semibold text-rose-300 hover:bg-rose-900/40 transition"
           >
-            Terminate Session
+            Sign Out Device
           </button>
         </div>
       </div>
     </section>
 
-    <!-- 2FA (TOTP / Google Authenticator) Panel -->
+    <!-- Two-Factor Authentication Panel -->
     <section
       class="rounded-2xl border border-slate-800 bg-slate-900/80 p-6 space-y-4"
     >
@@ -238,17 +235,17 @@ async function handleDisable2fa() {
         <div>
           <div class="flex items-center gap-2">
             <h2 class="text-lg font-bold text-white">
-              Two-Factor Authentication (TOTP / Google Authenticator)
+              Two-Factor Authentication (Authenticator App)
             </h2>
             <span
               v-if="authStore.isAdmin"
               class="rounded bg-amber-500/15 border border-amber-500/30 px-2 py-0.5 text-[10px] font-bold text-amber-300"
             >
-              Recommended for ADMIN
+              Recommended
             </span>
           </div>
           <p class="mt-1 text-xs text-slate-400">
-            Protect your account with 6-digit RFC 6238 one-time passwords from
+            Add an extra layer of security with 6-digit verification codes from
             Google Authenticator or Authy.
           </p>
         </div>
@@ -304,7 +301,7 @@ async function handleDisable2fa() {
           />
           <div class="text-center">
             <span class="block text-[11px] text-slate-400"
-              >Manual Base32 Secret:</span
+              >Manual Setup Key:</span
             >
             <code class="text-xs font-mono font-bold text-indigo-300 select-all">
               {{ totpSetup.secret }}

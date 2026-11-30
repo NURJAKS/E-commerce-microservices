@@ -95,7 +95,7 @@ export const useCartStore = defineStore('cart', () => {
       items.value = data.items;
       toastStore.show(
         'Added to Cart',
-        `${product.title} added to your Redis cart`,
+        `${product.title} added to your cart`,
         'success',
       );
     } catch (err: any) {

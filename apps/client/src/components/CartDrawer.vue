@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useRouter } from 'vue-router';
+import { X } from 'lucide-vue-next';
 import { useCartStore } from '../stores/cart.store';
 import { useAuthStore } from '../stores/auth.store';
 import { useToastStore } from '../stores/toast.store';
@@ -45,17 +46,18 @@ async function handleCheckout() {
         class="flex items-center justify-between border-b border-slate-800 px-6 py-4"
       >
         <div>
-          <h2 class="text-lg font-bold text-white">Your Redis Cart</h2>
+          <h2 class="text-lg font-bold text-white">Shopping Cart</h2>
           <p class="text-xs text-slate-400">
-            14-day TTL auto-renewed in Redis (`cart:{userId}`)
+            Your items are saved automatically
           </p>
         </div>
         <button
           @click="cartStore.isOpen = false"
-          class="rounded-lg p-2 text-slate-400 hover:bg-slate-800 hover:text-white"
+          aria-label="Close cart"
+          class="rounded-lg p-2 text-slate-400 hover:bg-slate-800 hover:text-white transition"
           data-testid="close-cart-btn"
         >
-          ✕
+          <X class="h-4 w-4" />
         </button>
       </div>
 
@@ -67,7 +69,7 @@ async function handleCheckout() {
         >
           <p class="text-base font-medium">Your cart is empty</p>
           <p class="mt-1 text-xs text-slate-500">
-            Add products from the catalog to test Redis cart &amp; Saga checkout.
+            Explore the catalog and add products to get started.
           </p>
         </div>
 
@@ -202,8 +204,8 @@ async function handleCheckout() {
         >
           {{
             cartStore.loading
-              ? 'Starting Saga Checkout...'
-              : 'Place Order & Run Saga'
+              ? 'Placing Order...'
+              : 'Place Order'
           }}
         </button>
       </div>

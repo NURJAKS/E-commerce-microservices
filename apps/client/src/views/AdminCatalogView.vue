@@ -64,15 +64,15 @@ async function handleFileUpload(file: File) {
     imageKey.value = result.key;
     imagePreviewUrl.value = result.publicUrl;
     toastStore.show(
-      'Direct MinIO Upload Complete',
-      `Uploaded directly via 60s Presigned PUT URL (key: ${result.key})`,
+      'Image Uploaded',
+      'Product image is ready to publish.',
       'success',
     );
   } catch (err: any) {
     uploadStage.value = 'idle';
     toastStore.show(
-      'Presigned Upload Failed',
-      err?.response?.data?.message || err?.message || 'Direct MinIO PUT error',
+      'Upload Failed',
+      err?.response?.data?.message || err?.message || 'Could not upload image',
       'error',
     );
   }
@@ -143,7 +143,7 @@ async function handleSaveProduct() {
       });
       toastStore.show(
         'Product Updated',
-        'Changes saved, StockMovement recorded if stock changed, and Redis cache evicted.',
+        'Your product changes have been saved.',
         'success',
       );
     } else {
@@ -158,7 +158,7 @@ async function handleSaveProduct() {
       });
       toastStore.show(
         'Product Published',
-        'Stored object key in catalog_db and invalidated Redis cache.',
+        'New product is now live in the store catalog.',
         'success',
       );
     }
@@ -277,12 +277,11 @@ async function handleDeleteDiscount(discount: DiscountDto) {
     >
       <div>
         <h1 class="text-2xl font-extrabold text-white">
-          Admin Studio — Direct MinIO Presigned Uploads &amp; Catalog Control
+          Store Management
         </h1>
         <p class="mt-1 text-xs text-slate-400">
-          Images upload straight from your browser to MinIO via 60s SigV4
-          Presigned PUT URLs (bypassing API Gateway memory); only the object key
-          is sent to <code class="text-indigo-300">catalog-service</code>.
+          Manage products, inventory levels, product images, and promotional
+          discounts.
         </p>
       </div>
 
@@ -407,7 +406,7 @@ async function handleDeleteDiscount(discount: DiscountDto) {
           <!-- Drag-and-Drop Direct-to-MinIO Presigned Uploader -->
           <div>
             <label class="block text-xs font-medium text-slate-300 mb-1">
-              Product Image (Direct MinIO Presigned PUT — 60s TTL, max 10 MB)
+              Product Image (JPG, PNG, WebP, GIF — max 10 MB)
             </label>
             <div
               @dragover.prevent="isDragging = true"
@@ -444,19 +443,19 @@ async function handleDeleteDiscount(discount: DiscountDto) {
                 v-if="uploadStage === 'signing'"
                 class="mt-2 text-xs text-amber-400"
               >
-                1/2 Requesting 60s Presigned PUT URL from API Gateway...
+                Preparing secure upload...
               </p>
               <p
                 v-else-if="uploadStage === 'uploading'"
                 class="mt-2 text-xs text-indigo-400"
               >
-                2/2 Streaming bytes directly to MinIO S3 (bypassing Gateway)...
+                Uploading image...
               </p>
               <p
                 v-else-if="imageKey"
-                class="mt-2 text-[11px] font-mono text-emerald-400 break-all"
+                class="mt-2 text-[11px] font-medium text-emerald-400"
               >
-                Object key ready: {{ imageKey }}
+                Image uploaded and ready
               </p>
             </div>
           </div>
