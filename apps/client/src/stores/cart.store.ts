@@ -8,6 +8,7 @@ import type {
   ValidateDiscountResult,
 } from '@shop/contracts';
 import { http } from '../api/http';
+import { t } from '../i18n';
 import { socketManager } from '../services/socket';
 import { useAuthStore } from './auth.store';
 import { useToastStore } from './toast.store';
@@ -94,8 +95,8 @@ export const useCartStore = defineStore('cart', () => {
       });
       items.value = data.items;
       toastStore.show(
-        'Added to Cart',
-        `${product.title} added to your cart`,
+        t('cart.addedToastTitle'),
+        t('cart.addedToastBody', { title: product.title }),
         'success',
       );
     } catch (err: any) {

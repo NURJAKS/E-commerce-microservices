@@ -10,7 +10,9 @@ import type {
 } from '@shop/contracts';
 import { http } from '../api/http';
 import { socketManager } from '../services/socket';
+import { useI18n } from '../i18n';
 
+const { t, locale } = useI18n();
 const route = useRoute();
 const order = ref<OrderDto | null>(null);
 const payment = ref<PaymentDto | null>(null);
@@ -67,7 +69,7 @@ async function handleDownloadInvoice() {
     window.open(data.downloadUrl, '_blank', 'noopener,noreferrer');
   } catch (err: any) {
     invoiceError.value =
-      err?.response?.data?.message || 'Failed to generate PDF receipt link';
+      err?.response?.data?.message || t('order.invoiceError');
   } finally {
     invoiceLoading.value = false;
   }
@@ -95,7 +97,7 @@ async function handleRequestRefund() {
     }
   } catch (err: any) {
     refundError.value =
-      err?.response?.data?.message || 'Failed to request refund';
+      err?.response?.data?.message || t('order.refundError');
   } finally {
     refundLoading.value = false;
   }
@@ -132,24 +134,28 @@ const statusLabel = computed(() => {
   if (!order.value) return '';
   switch (order.value.status) {
     case 'PAID':
-      return 'Paid';
+      return t('order.statusPaid');
     case 'REFUNDING':
-      return 'Processing Refund';
+      return t('order.statusRefunding');
     case 'REFUNDED':
-      return 'Refunded';
+      return t('order.statusRefunded');
     case 'FAILED':
-      return 'Payment Failed';
+      return t('order.statusFailed');
     case 'CANCELLED':
-      return 'Cancelled';
+      return t('order.statusCancelled');
     default:
-      return 'Processing Order';
+      return t('order.statusPending');
   }
 });
+
+function formatOrderDate(iso: string) {
+  return new Date(iso).toLocaleString(locale.value === 'ru' ? 'ru-RU' : 'en-US');
+}
 </script>
 
 <template>
   <div v-if="loading" class="py-16 text-center text-slate-400">
-    Loading order details...
+    {{ t('order.loading') }}
   </div>
 
   <div v-else-if="order" class="max-w-3xl mx-auto space-y-6">
@@ -162,13 +168,13 @@ const statusLabel = computed(() => {
       >
         <div>
           <span class="text-xs font-semibold uppercase tracking-wider text-indigo-400">
-            Order Summary
+            {{ t('order.summaryLabel') }}
           </span>
           <h1 class="mt-1 text-2xl font-extrabold text-white">
-            Order #{{ order.id.slice(0, 8) }}
+            {{ t('order.orderNumber', { id: order.id.slice(0, 8) }) }}
           </h1>
           <p class="text-xs text-slate-400 mt-0.5">
-            Placed {{ new Date(order.createdAt).toLocaleString() }}
+            {{ t('order.placedAt', { date: formatOrderDate(order.createdAt) }) }}
           </p>
         </div>
 
@@ -193,17 +199,17 @@ const statusLabel = computed(() => {
       <!-- Order Progress Steps -->
       <div class="space-y-3">
         <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">
-          Order Progress
+          {{ t('order.progressTitle') }}
         </h3>
         <div class="grid grid-cols-1 gap-3 sm:grid-cols-4">
           <div
             class="rounded-xl border border-emerald-500/30 bg-emerald-950/20 p-3.5"
           >
             <div class="text-xs font-bold text-emerald-400">
-              1. Order Placed
+              {{ t('order.step1Title') }}
             </div>
             <p class="mt-1 text-[11px] text-slate-300">
-              Order received and confirmed
+              {{ t('order.step1Desc') }}
             </p>
           </div>
 
@@ -223,13 +229,13 @@ const statusLabel = computed(() => {
                   : 'text-emerald-400'
               "
             >
-              2. Inventory
+              {{ t('order.step2Title') }}
             </div>
             <p class="mt-1 text-[11px] text-slate-300">
               {{
                 order.status === 'CANCELLED'
-                  ? 'Item out of stock'
-                  : 'Items reserved for you'
+                  ? t('order.step2Cancelled')
+                  : t('order.step2Reserved')
               }}
             </p>
           </div>
@@ -254,17 +260,21 @@ const statusLabel = computed(() => {
                   order.status === 'PENDING' || order.status === 'CANCELLED',
               }"
             >
-              3. Payment
+              {{ t('order.step3Title') }}
             </div>
             <p class="mt-1 text-[11px] text-slate-300">
               {{
                 order.status === 'PAID'
-                  ? `Confirmed (${payment?.transactionId?.slice(0, 12) || 'Paid'})`
+                  ? t('order.step3Paid', {
+                      tx:
+                        payment?.transactionId?.slice(0, 12) ||
+                        t('order.step3PaidFallback'),
+                    })
                   : order.status === 'REFUNDED'
-                    ? 'Payment refunded'
+                    ? t('order.step3Refunded')
                     : order.status === 'FAILED'
-                      ? 'Payment declined'
-                      : 'Processing payment'
+                      ? t('order.step3Failed')
+                      : t('order.step3Pending')
               }}
             </p>
           </div>
@@ -289,10 +299,10 @@ const statusLabel = computed(() => {
                 'text-slate-400': order.status === 'PENDING',
               }"
             >
-              4. Confirmation
+              {{ t('order.step4Title') }}
             </div>
             <p class="mt-1 text-[11px] text-slate-300">
-              Receipt sent to your email
+              {{ t('order.step4Desc') }}
             </p>
           </div>
         </div>
@@ -300,7 +310,7 @@ const statusLabel = computed(() => {
 
       <!-- Order Line Items -->
       <div class="space-y-3 border-t border-slate-800 pt-6">
-        <h3 class="text-sm font-bold text-white">Order Items</h3>
+        <h3 class="text-sm font-bold text-white">{{ t('order.itemsTitle') }}</h3>
         <div
           v-for="item in order.items"
           :key="item.id"
@@ -321,12 +331,16 @@ const statusLabel = computed(() => {
 
         <div class="flex items-center justify-between pt-3 text-base font-bold text-white">
           <div>
-            <span>Total Paid</span>
+            <span>{{
+              order.status === 'PAID'
+                ? t('order.totalPaid')
+                : t('order.orderTotal')
+            }}</span>
             <span
               v-if="order.discountCode"
               class="ml-2 rounded bg-emerald-500/15 px-2 py-0.5 text-xs text-emerald-300"
             >
-              Promo: {{ order.discountCode }}
+              {{ t('order.promoTag', { code: order.discountCode }) }}
             </span>
           </div>
           <span class="text-xl text-indigo-400" data-testid="order-total-amount">
@@ -344,9 +358,9 @@ const statusLabel = computed(() => {
           class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-500/30 bg-emerald-950/20 px-4 py-3"
         >
           <div class="text-xs text-emerald-200">
-            <span class="font-bold">Official PDF Receipt</span>
+            <span class="font-bold">{{ t('order.receiptTitle') }}</span>
             <span class="block text-[11px] text-slate-400">
-              Download a PDF copy of your receipt for your records.
+              {{ t('order.receiptSubtitle') }}
             </span>
           </div>
           <button
@@ -357,7 +371,11 @@ const statusLabel = computed(() => {
           >
             <FileText class="h-3.5 w-3.5" />
             <span>
-              {{ invoiceLoading ? 'Preparing PDF...' : 'Download Receipt (PDF)' }}
+              {{
+                invoiceLoading
+                  ? t('order.preparingPdf')
+                  : t('order.downloadPdf')
+              }}
             </span>
           </button>
         </div>
@@ -374,10 +392,10 @@ const statusLabel = computed(() => {
         <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h3 class="text-sm font-bold text-indigo-200">
-              Complete Payment
+              {{ t('order.stripeTitle') }}
             </h3>
             <p class="mt-1 text-xs text-slate-300">
-              Continue to our secure Stripe checkout page to finalize your order.
+              {{ t('order.stripeSubtitle') }}
             </p>
           </div>
           <a
@@ -385,7 +403,7 @@ const statusLabel = computed(() => {
             data-testid="stripe-checkout-link"
             class="shrink-0 inline-flex items-center justify-center rounded-xl bg-indigo-600 px-5 py-2.5 text-xs font-bold text-white shadow-lg shadow-indigo-600/30 hover:bg-indigo-500 transition"
           >
-            Pay with Stripe →
+            {{ t('order.payWithStripe') }} →
           </a>
         </div>
       </div>
@@ -397,11 +415,10 @@ const statusLabel = computed(() => {
       >
         <div class="flex flex-col gap-1">
           <h3 class="text-sm font-bold text-violet-200">
-            Request a Refund
+            {{ t('order.refundTitle') }}
           </h3>
           <p class="text-xs text-slate-400">
-            Need to cancel? Request a full refund and we will process it back to
-            your original payment method.
+            {{ t('order.refundSubtitle') }}
           </p>
         </div>
 
@@ -409,7 +426,7 @@ const statusLabel = computed(() => {
           <input
             v-model="refundReason"
             type="text"
-            placeholder="Optional refund reason (e.g. Changed my mind)"
+            :placeholder="t('order.refundPlaceholder')"
             class="flex-1 rounded-xl border border-slate-700 bg-slate-900 px-3.5 py-2 text-sm text-white placeholder-slate-500 focus:border-violet-500 focus:outline-none"
           />
           <button
@@ -418,7 +435,11 @@ const statusLabel = computed(() => {
             @click="handleRequestRefund"
             class="rounded-xl bg-violet-600 px-5 py-2 text-sm font-bold text-white hover:bg-violet-500 disabled:opacity-50 transition"
           >
-            {{ refundLoading ? 'Requesting Refund...' : 'Request Refund' }}
+            {{
+              refundLoading
+                ? t('order.requestingRefund')
+                : t('order.requestRefund')
+            }}
           </button>
         </div>
 
@@ -432,10 +453,10 @@ const statusLabel = computed(() => {
         class="rounded-xl border border-violet-500/40 bg-violet-950/30 p-4 text-xs text-violet-200 flex flex-wrap items-center justify-between gap-2"
       >
         <span>
-          Your refund has been completed.
+          {{ t('order.refundCompleted') }}
         </span>
         <span class="font-mono font-bold text-violet-300">
-          Reference: {{ payment.refundTransactionId }}
+          {{ t('order.refundReference', { tx: payment.refundTransactionId }) }}
         </span>
       </div>
     </div>

@@ -5,6 +5,7 @@ import type {
   ProductRestockedWsPayload,
 } from '@shop/contracts';
 import { useToastStore } from '../stores/toast.store';
+import { t } from '../i18n';
 
 export interface SagaCheckoutInitiatedPayload {
   idempotencyKey: string;
@@ -67,18 +68,18 @@ class SocketManager {
 
         const toastStore = useToastStore();
         if (payload.status === 'PAID') {
-          toastStore.show('Order Paid!', payload.message, 'success');
+          toastStore.show(t('toasts.orderPaid'), payload.message, 'success');
         } else if (payload.status === 'REFUNDED') {
-          toastStore.show('Order Refunded', payload.message, 'success');
+          toastStore.show(t('toasts.orderRefunded'), payload.message, 'success');
         } else if (payload.status === 'REFUNDING') {
-          toastStore.show('Refund Processing', payload.message, 'info');
+          toastStore.show(t('toasts.refundProcessing'), payload.message, 'info');
         } else if (
           payload.status === 'FAILED' ||
           payload.status === 'CANCELLED'
         ) {
-          toastStore.show('Order Update', payload.message, 'error');
+          toastStore.show(t('toasts.orderUpdate'), payload.message, 'error');
         } else {
-          toastStore.show('Order Processing', payload.message, 'info');
+          toastStore.show(t('toasts.orderProcessing'), payload.message, 'info');
         }
 
         for (const listener of this.listeners) {
@@ -91,7 +92,7 @@ class SocketManager {
       'notification:product_restocked',
       (payload: ProductRestockedWsPayload) => {
         const toastStore = useToastStore();
-        toastStore.show('Back in Stock!', payload.message, 'success');
+        toastStore.show(t('toasts.backInStock'), payload.message, 'success');
       },
     );
   }

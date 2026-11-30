@@ -3,6 +3,7 @@ import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import {
   ArrowUpDown,
+  Bell,
   Check,
   ChevronDown,
   RotateCcw,
@@ -12,6 +13,7 @@ import {
   Zap,
 } from 'lucide-vue-next';
 import type { ProductDto } from '@shop/contracts';
+import { useI18n } from '../i18n';
 import { useCatalogStore } from '../stores/catalog.store';
 import { useCartStore } from '../stores/cart.store';
 import { useAuthStore } from '../stores/auth.store';
@@ -19,6 +21,7 @@ import { useToastStore } from '../stores/toast.store';
 
 type SortValue = 'relevance' | 'newest' | 'price_asc' | 'price_desc';
 
+const { t } = useI18n();
 const catalogStore = useCatalogStore();
 const cartStore = useCartStore();
 const authStore = useAuthStore();
@@ -40,19 +43,31 @@ const sortOptions = computed<
     ? [
         {
           value: 'relevance' as SortValue,
-          label: 'Best Match',
-          hint: 'Relevance',
+          label: t('catalog.sortBestMatch'),
+          hint: t('catalog.sortBestMatchHint'),
         },
       ]
     : []),
-  { value: 'newest', label: 'Newest Arrivals', hint: 'Latest' },
-  { value: 'price_asc', label: 'Price: Low to High', hint: 'Asc' },
-  { value: 'price_desc', label: 'Price: High to Low', hint: 'Desc' },
+  {
+    value: 'newest',
+    label: t('catalog.sortNewest'),
+    hint: t('catalog.sortNewestHint'),
+  },
+  {
+    value: 'price_asc',
+    label: t('catalog.sortPriceAsc'),
+    hint: t('catalog.sortPriceAscHint'),
+  },
+  {
+    value: 'price_desc',
+    label: t('catalog.sortPriceDesc'),
+    hint: t('catalog.sortPriceDescHint'),
+  },
 ]);
 
 const activeSortLabel = computed(() => {
   const match = sortOptions.value.find((o) => o.value === catalogStore.sortBy);
-  return match?.label || 'Newest Arrivals';
+  return match?.label || t('catalog.sortNewest');
 });
 
 const hasPriceFilter = computed(
@@ -198,14 +213,14 @@ async function handleNotifyStock(product: ProductDto) {
       product.id,
     ]);
     toastStore.show(
-      'Back-in-Stock Alert Set',
-      `We will email & notify you when "${product.title}" is restocked.`,
+      t('catalog.alertToastTitle'),
+      t('catalog.alertToastBody', { title: product.title }),
       'success',
     );
   } catch (err: any) {
     toastStore.show(
-      'Alert Error',
-      err?.response?.data?.message || 'Could not subscribe to restock alert',
+      t('catalog.alertErrorTitle'),
+      err?.response?.data?.message || t('catalog.alertErrorBody'),
       'error',
     );
   }
@@ -223,14 +238,13 @@ async function handleNotifyStock(product: ProductDto) {
           class="inline-flex items-center gap-1.5 rounded-full bg-indigo-500/10 px-3 py-1 text-xs font-semibold text-indigo-400 border border-indigo-500/20"
         >
           <Zap class="h-3.5 w-3.5 text-indigo-400" />
-          Fast Delivery &amp; Secure Checkout
+          {{ t('catalog.heroBadge') }}
         </span>
         <h1 class="text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
-          Premium Tech &amp; Accessories
+          {{ t('catalog.heroTitle') }}
         </h1>
         <p class="text-sm text-slate-300 leading-relaxed">
-          Smart search, instant filters, and curated tech essentials delivered
-          fast.
+          {{ t('catalog.heroSubtitle') }}
         </p>
 
         <!-- Promo Code Badges -->
@@ -238,7 +252,9 @@ async function handleNotifyStock(product: ProductDto) {
           v-if="publicDiscounts.length > 0"
           class="pt-2 flex flex-wrap items-center gap-2"
         >
-          <span class="text-xs font-medium text-slate-400">Active Promos:</span>
+          <span class="text-xs font-medium text-slate-400">{{
+            t('catalog.activePromos')
+          }}</span>
           <span
             v-for="d in publicDiscounts"
             :key="d.id"
@@ -270,7 +286,7 @@ async function handleNotifyStock(product: ProductDto) {
                 : 'bg-slate-950 text-slate-300 border border-slate-800 hover:bg-slate-800'
             "
           >
-            All Categories
+            {{ t('catalog.allCategories') }}
           </button>
           <button
             v-for="cat in catalogStore.categories"
@@ -287,7 +303,7 @@ async function handleNotifyStock(product: ProductDto) {
           </button>
         </div>
 
-        <!-- Typo-tolerant Search with Autocomplete -->
+        <!-- Search with Autocomplete -->
         <form
           @submit.prevent="onSearchSubmit"
           class="relative flex w-full lg:w-96 gap-2"
@@ -302,7 +318,7 @@ async function handleNotifyStock(product: ProductDto) {
               @focus="showSuggestions = catalogStore.suggestions.length > 0"
               @blur="closeSuggestionsDelayed"
               type="text"
-              placeholder="Search products, categories, or brands..."
+              :placeholder="t('catalog.searchPlaceholder')"
               data-testid="catalog-search-input"
               class="w-full rounded-xl border border-slate-800 bg-slate-950/90 pl-10 pr-4 py-2 text-sm text-white placeholder-slate-500 transition-all duration-200 hover:border-slate-700 focus:border-indigo-500/80 focus:ring-2 focus:ring-indigo-500/20 focus:outline-none"
             />
@@ -331,8 +347,12 @@ async function handleNotifyStock(product: ProductDto) {
                       {{ item.title }}
                     </div>
                     <div class="text-[11px] text-slate-400">
-                      {{ item.categoryName || 'Catalog' }} ·
-                      {{ item.stock > 0 ? `${item.stock} in stock` : 'Out of stock' }}
+                      {{ item.categoryName || t('catalog.catalogFallback') }} ·
+                      {{
+                        item.stock > 0
+                          ? t('catalog.inStockCount', { count: item.stock })
+                          : t('catalog.outOfStock')
+                      }}
                     </div>
                   </div>
                 </div>
@@ -347,7 +367,7 @@ async function handleNotifyStock(product: ProductDto) {
             type="submit"
             class="rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-500 transition"
           >
-            Search
+            {{ t('catalog.searchBtn') }}
           </button>
         </form>
       </div>
@@ -363,7 +383,7 @@ async function handleNotifyStock(product: ProductDto) {
           <span
             class="mr-2 select-none text-[11px] font-semibold uppercase tracking-wider text-slate-500"
           >
-            Price
+            {{ t('catalog.priceLabel') }}
           </span>
           <div class="flex items-center">
             <span class="select-none text-slate-500 mr-1 font-medium">$</span>
@@ -374,8 +394,8 @@ async function handleNotifyStock(product: ProductDto) {
               type="number"
               min="0"
               inputmode="numeric"
-              placeholder="Min"
-              aria-label="Minimum price"
+              :placeholder="t('catalog.minPlaceholder')"
+              :aria-label="t('catalog.minPriceAria')"
               class="w-16 bg-transparent py-0.5 text-xs font-medium text-white placeholder-slate-500 tabular-nums focus:outline-none"
             />
           </div>
@@ -389,8 +409,8 @@ async function handleNotifyStock(product: ProductDto) {
               type="number"
               min="0"
               inputmode="numeric"
-              placeholder="Max"
-              aria-label="Maximum price"
+              :placeholder="t('catalog.maxPlaceholder')"
+              :aria-label="t('catalog.maxPriceAria')"
               class="w-16 bg-transparent py-0.5 text-xs font-medium text-white placeholder-slate-500 tabular-nums focus:outline-none"
             />
           </div>
@@ -398,14 +418,14 @@ async function handleNotifyStock(product: ProductDto) {
             v-if="hasPriceFilter"
             type="button"
             @click="clearPriceFilter"
-            aria-label="Clear price range"
+            :aria-label="t('catalog.clearPriceAria')"
             class="ml-1.5 rounded-md p-0.5 text-slate-500 hover:bg-slate-800 hover:text-slate-200 transition"
           >
             <X class="h-3.5 w-3.5" />
           </button>
         </div>
 
-        <!-- Custom Tactile Toggle Switch (Replaces native HTML checkbox) -->
+        <!-- Custom Tactile Toggle Switch -->
         <button
           type="button"
           role="switch"
@@ -434,10 +454,10 @@ async function handleNotifyStock(product: ProductDto) {
               "
             />
           </span>
-          <span>In stock only</span>
+          <span>{{ t('catalog.inStockOnly') }}</span>
         </button>
 
-        <!-- Custom Floating Glassmorphic Sort Dropdown (Replaces native OS select) -->
+        <!-- Custom Floating Glassmorphic Sort Dropdown -->
         <div ref="sortDropdownRef" class="relative">
           <button
             type="button"
@@ -453,7 +473,7 @@ async function handleNotifyStock(product: ProductDto) {
             "
           >
             <ArrowUpDown class="h-3.5 w-3.5 text-indigo-400" />
-            <span class="text-slate-400">Sort:</span>
+            <span class="text-slate-400">{{ t('catalog.sortLabel') }}</span>
             <span class="font-semibold text-white">{{ activeSortLabel }}</span>
             <ChevronDown
               class="h-3.5 w-3.5 text-slate-400 transition-transform duration-200"
@@ -511,17 +531,17 @@ async function handleNotifyStock(product: ProductDto) {
           class="ml-auto inline-flex items-center gap-1.5 rounded-xl border border-slate-800 bg-slate-950/80 px-3.5 py-2 text-xs font-semibold text-slate-300 transition-all duration-200 hover:border-rose-500/40 hover:bg-rose-500/10 hover:text-rose-200 active:scale-[0.98]"
         >
           <RotateCcw class="h-3.5 w-3.5" />
-          Clear Filters
+          {{ t('catalog.clearFilters') }}
         </button>
       </div>
 
-      <!-- Popular Searches (Redis Sorted Set ZREVRANGE) -->
+      <!-- Popular Searches -->
       <div
         v-if="catalogStore.popularSearches.length > 0"
         class="flex flex-wrap items-center gap-2 border-t border-slate-800/80 pt-3"
       >
         <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-          Popular Searches:
+          {{ t('catalog.popularSearches') }}
         </span>
         <button
           v-for="item in catalogStore.popularSearches"
@@ -552,7 +572,7 @@ async function handleNotifyStock(product: ProductDto) {
         v-else-if="catalogStore.products.length === 0"
         class="rounded-2xl border border-slate-800 bg-slate-900/40 p-12 text-center text-slate-400"
       >
-        No products found matching your filter criteria.
+        {{ t('catalog.emptyProducts') }}
       </div>
 
       <div
@@ -591,7 +611,11 @@ async function handleNotifyStock(product: ProductDto) {
                   : 'bg-rose-950/80 text-rose-300'
               "
             >
-              {{ product.stock > 0 ? `${product.stock} in stock` : 'Out of stock' }}
+              {{
+                product.stock > 0
+                  ? t('catalog.inStockCount', { count: product.stock })
+                  : t('catalog.outOfStock')
+              }}
             </span>
           </router-link>
 
@@ -632,20 +656,24 @@ async function handleNotifyStock(product: ProductDto) {
                 data-testid="add-to-cart-btn"
                 class="rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-indigo-500"
               >
-                Add to Cart
+                {{ t('catalog.addToCart') }}
               </button>
               <button
                 v-else
                 @click="handleNotifyStock(product)"
                 :disabled="alertedProductIds.has(product.id)"
                 data-testid="notify-stock-btn"
-                class="rounded-xl border border-amber-500/40 bg-amber-500/15 px-3.5 py-2 text-xs font-semibold text-amber-300 transition hover:bg-amber-500/25 disabled:opacity-60"
+                class="inline-flex items-center gap-1.5 rounded-xl border border-amber-500/40 bg-amber-500/15 px-3.5 py-2 text-xs font-semibold text-amber-300 transition hover:bg-amber-500/25 disabled:opacity-60"
               >
-                {{
-                  alertedProductIds.has(product.id)
-                    ? '✓ Alert Set'
-                    : '🔔 Notify Me'
-                }}
+                <Check v-if="alertedProductIds.has(product.id)" class="h-3.5 w-3.5" />
+                <Bell v-else class="h-3.5 w-3.5" />
+                <span>
+                  {{
+                    alertedProductIds.has(product.id)
+                      ? t('catalog.alertSet')
+                      : t('catalog.notifyMe')
+                  }}
+                </span>
               </button>
             </div>
           </div>
@@ -653,17 +681,17 @@ async function handleNotifyStock(product: ProductDto) {
       </div>
     </section>
 
-    <!-- Recently Viewed (Redis Sorted Set ZADD / ZREVRANGE) -->
+    <!-- Recently Viewed -->
     <section
       v-if="catalogStore.recentlyViewed.length > 0"
       class="rounded-2xl border border-slate-800 bg-slate-900/50 p-6 space-y-4"
     >
       <div class="flex items-center justify-between">
         <h2 class="text-sm font-bold uppercase tracking-wider text-slate-300">
-          Recently Viewed
+          {{ t('catalog.recentlyViewed') }}
         </h2>
         <span class="text-xs text-slate-500">
-          Pick up where you left off
+          {{ t('catalog.recentlyViewedHint') }}
         </span>
       </div>
 

@@ -4,7 +4,9 @@ import { useRouter } from 'vue-router';
 import type { SessionDto, TotpSetupResponse } from '@shop/contracts';
 import { useAuthStore } from '../stores/auth.store';
 import { useToastStore } from '../stores/toast.store';
+import { useI18n } from '../i18n';
 
+const { t, locale } = useI18n();
 const authStore = useAuthStore();
 const toastStore = useToastStore();
 const router = useRouter();
@@ -16,6 +18,10 @@ const totpSetup = ref<TotpSetupResponse | null>(null);
 const totpCode = ref('');
 const disableCode = ref('');
 const totpBusy = ref(false);
+
+function formatDate(iso: string) {
+  return new Date(iso).toLocaleString(locale.value === 'ru' ? 'ru-RU' : 'en-US');
+}
 
 async function loadSessions() {
   loadingSessions.value = true;
@@ -42,15 +48,15 @@ async function handleRevokeSession(sessionId: string) {
   try {
     await authStore.revokeSession(sessionId);
     toastStore.show(
-      'Session Ended',
-      'That device has been signed out of your account.',
+      t('security.sessionEndedTitle'),
+      t('security.sessionEndedBody'),
       'success',
     );
     await loadSessions();
   } catch (err: any) {
     toastStore.show(
-      'Sign Out Failed',
-      err?.response?.data?.message || 'Could not end session',
+      t('security.signOutFailedTitle'),
+      err?.response?.data?.message || t('security.signOutFailedBody'),
       'error',
     );
   }
@@ -60,15 +66,15 @@ async function handleRevokeAll() {
   try {
     await authStore.revokeAllSessions();
     toastStore.show(
-      'Signed Out Everywhere',
-      'You have been signed out from all devices.',
+      t('security.signedOutAllTitle'),
+      t('security.signedOutAllBody'),
       'info',
     );
     router.push('/login');
   } catch (err: any) {
     toastStore.show(
-      'Error',
-      err?.response?.data?.message || 'Could not revoke all sessions',
+      t('security.errorTitle'),
+      err?.response?.data?.message || t('security.revokeAllFailed'),
       'error',
     );
   }
@@ -80,8 +86,8 @@ async function handleStart2faSetup() {
     totpSetup.value = await authStore.setupTwoFactor();
   } catch (err: any) {
     toastStore.show(
-      '2FA Setup Error',
-      err?.response?.data?.message || 'Failed to initialize 2FA',
+      t('security.twoFaSetupErrorTitle'),
+      err?.response?.data?.message || t('security.twoFaSetupErrorBody'),
       'error',
     );
   } finally {
@@ -96,14 +102,14 @@ async function handleEnable2fa() {
     totpSetup.value = null;
     totpCode.value = '';
     toastStore.show(
-      '2FA Enabled',
-      'Two-factor authentication is now active on your account.',
+      t('security.twoFaEnabledTitle'),
+      t('security.twoFaEnabledBody'),
       'success',
     );
   } catch (err: any) {
     toastStore.show(
-      'Invalid Code',
-      err?.response?.data?.message || 'Invalid 6-digit authenticator code',
+      t('security.invalidCodeTitle'),
+      err?.response?.data?.message || t('security.invalidCodeBody'),
       'error',
     );
   } finally {
@@ -117,14 +123,14 @@ async function handleDisable2fa() {
     await authStore.disableTwoFactor(disableCode.value.trim());
     disableCode.value = '';
     toastStore.show(
-      '2FA Disabled',
-      'Two-factor authentication has been turned off.',
+      t('security.twoFaDisabledTitle'),
+      t('security.twoFaDisabledBody'),
       'info',
     );
   } catch (err: any) {
     toastStore.show(
-      'Verification Failed',
-      err?.response?.data?.message || 'Invalid 6-digit authenticator code',
+      t('security.verificationFailedTitle'),
+      err?.response?.data?.message || t('security.invalidCodeBody'),
       'error',
     );
   } finally {
@@ -141,17 +147,16 @@ async function handleDisable2fa() {
     >
       <div>
         <h1 class="text-2xl font-extrabold text-white">
-          Account Security &amp; Active Sessions
+          {{ t('security.title') }}
         </h1>
         <p class="mt-1 text-xs text-slate-400">
-          Manage signed-in devices and protect your account with two-factor
-          authentication.
+          {{ t('security.subtitle') }}
         </p>
       </div>
       <div class="text-xs text-right text-slate-300">
         <div class="font-bold text-white">{{ authStore.user?.email }}</div>
         <div class="text-[11px] text-indigo-400">
-          Account: {{ authStore.user?.role }}
+          {{ t('security.accountLabel') }} {{ authStore.user?.role }}
         </div>
       </div>
     </section>
@@ -165,11 +170,10 @@ async function handleDisable2fa() {
       >
         <div>
           <h2 class="text-lg font-bold text-white">
-            Active Device Sessions ({{ sessions.length }})
+            {{ t('security.sessionsTitle', { count: sessions.length }) }}
           </h2>
           <p class="text-xs text-slate-400">
-            Review devices currently signed into your account and sign out any
-            you don't recognize.
+            {{ t('security.sessionsSubtitle') }}
           </p>
         </div>
 
@@ -178,16 +182,16 @@ async function handleDisable2fa() {
           data-testid="revoke-all-sessions-btn"
           class="rounded-xl border border-rose-500/40 bg-rose-500/15 px-4 py-2 text-xs font-bold text-rose-300 hover:bg-rose-500/25 transition"
         >
-          Log Out All Devices
+          {{ t('security.logoutAll') }}
         </button>
       </div>
 
       <div v-if="loadingSessions" class="py-6 text-center text-xs text-slate-400">
-        Loading active sessions...
+        {{ t('security.loadingSessions') }}
       </div>
 
       <div v-else-if="sessions.length === 0" class="py-6 text-center text-xs text-slate-400">
-        No active sessions found.
+        {{ t('security.noSessions') }}
       </div>
 
       <div v-else class="space-y-3">
@@ -205,15 +209,23 @@ async function handleDisable2fa() {
                 v-if="s.isCurrent"
                 class="rounded-full bg-emerald-500/15 border border-emerald-500/30 px-2 py-0.5 text-[10px] font-bold text-emerald-300"
               >
-                Current Device
+                {{ t('security.currentDevice') }}
               </span>
             </div>
             <p class="text-xs text-slate-400">
-              IP Address: {{ s.ipAddress || 'Unavailable' }}
+              {{
+                t('security.ipAddress', {
+                  ip: s.ipAddress || t('security.ipUnavailable'),
+                })
+              }}
             </p>
             <p class="text-[11px] text-slate-500">
-              Signed in {{ new Date(s.createdAt).toLocaleString() }} · Last
-              active {{ new Date(s.lastUsedAt).toLocaleString() }}
+              {{
+                t('security.signedInMeta', {
+                  created: formatDate(s.createdAt),
+                  last: formatDate(s.lastUsedAt),
+                })
+              }}
             </p>
           </div>
 
@@ -221,7 +233,7 @@ async function handleDisable2fa() {
             @click="handleRevokeSession(s.id)"
             class="rounded-lg border border-rose-500/30 bg-rose-950/30 px-3 py-1.5 text-xs font-semibold text-rose-300 hover:bg-rose-900/40 transition"
           >
-            Sign Out Device
+            {{ t('security.signOutDevice') }}
           </button>
         </div>
       </div>
@@ -235,18 +247,17 @@ async function handleDisable2fa() {
         <div>
           <div class="flex items-center gap-2">
             <h2 class="text-lg font-bold text-white">
-              Two-Factor Authentication (Authenticator App)
+              {{ t('security.twoFaTitle') }}
             </h2>
             <span
               v-if="authStore.isAdmin"
               class="rounded bg-amber-500/15 border border-amber-500/30 px-2 py-0.5 text-[10px] font-bold text-amber-300"
             >
-              Recommended
+              {{ t('security.recommended') }}
             </span>
           </div>
           <p class="mt-1 text-xs text-slate-400">
-            Add an extra layer of security with 6-digit verification codes from
-            Google Authenticator or Authy.
+            {{ t('security.twoFaSubtitle') }}
           </p>
         </div>
 
@@ -258,15 +269,18 @@ async function handleDisable2fa() {
               : 'border-slate-700 bg-slate-950 text-slate-400'
           "
         >
-          {{ authStore.user?.totpEnabled ? '2FA ENABLED' : '2FA OFF' }}
+          {{
+            authStore.user?.totpEnabled
+              ? t('security.twoFaEnabled')
+              : t('security.twoFaOff')
+          }}
         </span>
       </div>
 
       <!-- Already enabled: Disable flow -->
       <div v-if="authStore.user?.totpEnabled" class="space-y-3">
         <p class="text-xs text-slate-300">
-          2FA is active. Enter a current 6-digit authenticator code if you wish
-          to disable it:
+          {{ t('security.twoFaActiveHint') }}
         </p>
         <form @submit.prevent="handleDisable2fa" class="flex flex-wrap gap-2">
           <input
@@ -275,7 +289,7 @@ async function handleDisable2fa() {
             inputmode="numeric"
             maxlength="6"
             required
-            placeholder="6-digit code"
+            :placeholder="t('security.codePlaceholder')"
             class="w-40 rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2 text-center font-mono text-sm tracking-widest text-white"
           />
           <button
@@ -283,7 +297,7 @@ async function handleDisable2fa() {
             :disabled="totpBusy"
             class="rounded-xl border border-rose-500/40 bg-rose-500/15 px-4 py-2 text-xs font-bold text-rose-300 hover:bg-rose-500/25 disabled:opacity-50"
           >
-            Disable 2FA
+            {{ t('security.disable2fa') }}
           </button>
         </form>
       </div>
@@ -300,9 +314,9 @@ async function handleDisable2fa() {
             class="h-44 w-44 rounded-xl bg-white p-2"
           />
           <div class="text-center">
-            <span class="block text-[11px] text-slate-400"
-              >Manual Setup Key:</span
-            >
+            <span class="block text-[11px] text-slate-400">
+              {{ t('security.manualKey') }}
+            </span>
             <code class="text-xs font-mono font-bold text-indigo-300 select-all">
               {{ totpSetup.secret }}
             </code>
@@ -311,8 +325,8 @@ async function handleDisable2fa() {
 
         <form @submit.prevent="handleEnable2fa" class="space-y-3">
           <p class="text-xs text-slate-300 leading-relaxed">
-            1. Scan the QR code with <strong>Google Authenticator</strong>.<br />
-            2. Enter the 6-digit code shown in the app to activate 2FA:
+            {{ t('security.qrStep1') }} <strong>Google Authenticator</strong>.<br />
+            {{ t('security.qrStep2') }}
           </p>
           <input
             v-model="totpCode"
@@ -328,7 +342,7 @@ async function handleDisable2fa() {
             :disabled="totpBusy"
             class="w-full rounded-xl bg-emerald-600 py-2.5 text-xs font-bold text-white hover:bg-emerald-500 disabled:opacity-50"
           >
-            Verify &amp; Activate 2FA
+            {{ t('security.verifyActivate') }}
           </button>
         </form>
       </div>
@@ -341,7 +355,7 @@ async function handleDisable2fa() {
           data-testid="setup-2fa-btn"
           class="rounded-xl bg-indigo-600 px-5 py-2.5 text-xs font-bold text-white hover:bg-indigo-500 disabled:opacity-50 transition"
         >
-          Enable Google Authenticator (2FA)
+          {{ t('security.enable2fa') }}
         </button>
       </div>
     </section>

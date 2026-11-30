@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { useRouter } from 'vue-router';
 import { X } from 'lucide-vue-next';
+import { useI18n } from '../i18n';
 import { useCartStore } from '../stores/cart.store';
 import { useAuthStore } from '../stores/auth.store';
 import { useToastStore } from '../stores/toast.store';
 
+const { t } = useI18n();
 const cartStore = useCartStore();
 const authStore = useAuthStore();
 const toastStore = useToastStore();
@@ -26,8 +28,8 @@ async function handleCheckout() {
     router.push(`/orders/${order.id}`);
   } catch (err: any) {
     const msg =
-      err?.response?.data?.message || err?.message || 'Checkout failed';
-    toastStore.show('Checkout Error', String(msg), 'error');
+      err?.response?.data?.message || err?.message || t('cart.checkoutFailed');
+    toastStore.show(t('cart.checkoutErrorTitle'), String(msg), 'error');
   }
 }
 </script>
@@ -46,14 +48,14 @@ async function handleCheckout() {
         class="flex items-center justify-between border-b border-slate-800 px-6 py-4"
       >
         <div>
-          <h2 class="text-lg font-bold text-white">Shopping Cart</h2>
+          <h2 class="text-lg font-bold text-white">{{ t('cart.title') }}</h2>
           <p class="text-xs text-slate-400">
-            Your items are saved automatically
+            {{ t('cart.subtitle') }}
           </p>
         </div>
         <button
           @click="cartStore.isOpen = false"
-          aria-label="Close cart"
+          :aria-label="t('cart.closeAria')"
           class="rounded-lg p-2 text-slate-400 hover:bg-slate-800 hover:text-white transition"
           data-testid="close-cart-btn"
         >
@@ -67,9 +69,9 @@ async function handleCheckout() {
           v-if="cartStore.items.length === 0"
           class="flex flex-col items-center justify-center py-16 text-center text-slate-400"
         >
-          <p class="text-base font-medium">Your cart is empty</p>
+          <p class="text-base font-medium">{{ t('cart.emptyTitle') }}</p>
           <p class="mt-1 text-xs text-slate-500">
-            Explore the catalog and add products to get started.
+            {{ t('cart.emptySubtitle') }}
           </p>
         </div>
 
@@ -90,7 +92,7 @@ async function handleCheckout() {
               {{ item.productTitle }}
             </h4>
             <p class="text-xs text-indigo-400 font-medium mt-0.5">
-              ${{ Number(item.unitPrice).toFixed(2) }} each
+              ${{ Number(item.unitPrice).toFixed(2) }} {{ t('cart.each') }}
             </p>
             <div class="mt-2 flex items-center gap-2">
               <button
@@ -121,7 +123,7 @@ async function handleCheckout() {
             @click="cartStore.removeItem(item.productId)"
             class="text-xs text-rose-400 hover:text-rose-300"
           >
-            Remove
+            {{ t('cart.remove') }}
           </button>
         </div>
       </div>
@@ -133,14 +135,14 @@ async function handleCheckout() {
       >
         <div>
           <label class="block text-xs font-medium text-slate-400 mb-1.5">
-            Promo Code (Try <code class="text-indigo-400">WELCOME20</code> or
-            <code class="text-emerald-400">SAVE25</code>)
+            {{ t('cart.promoLabel') }} <code class="text-indigo-400">WELCOME20</code>
+            {{ t('cart.promoOr') }} <code class="text-emerald-400">SAVE25</code>)
           </label>
           <div class="flex gap-2">
             <input
               v-model="cartStore.promoCode"
               type="text"
-              placeholder="Enter promo code"
+              :placeholder="t('cart.promoPlaceholder')"
               data-testid="promo-input"
               class="flex-1 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-white uppercase placeholder-slate-500 focus:border-indigo-500 focus:outline-none"
             />
@@ -149,7 +151,7 @@ async function handleCheckout() {
               data-testid="apply-promo-btn"
               class="rounded-lg bg-slate-800 px-4 py-2 text-xs font-semibold text-indigo-300 hover:bg-slate-700"
             >
-              Apply
+              {{ t('cart.apply') }}
             </button>
           </div>
           <p
@@ -164,15 +166,18 @@ async function handleCheckout() {
             class="mt-1.5 text-xs text-emerald-400 font-medium"
             data-testid="promo-applied-badge"
           >
-            ✓ Code {{ cartStore.appliedDiscount.code }} applied (-${{
-              cartStore.discountSavings.toFixed(2)
-            }})
+            ✓ {{
+              t('cart.promoApplied', {
+                code: cartStore.appliedDiscount.code,
+                savings: cartStore.discountSavings.toFixed(2),
+              })
+            }}
           </p>
         </div>
 
         <div class="space-y-1.5 border-t border-slate-800 pt-3 text-sm">
           <div class="flex justify-between text-slate-400">
-            <span>Subtotal</span>
+            <span>{{ t('cart.subtotal') }}</span>
             <span data-testid="cart-subtotal"
               >${{ cartStore.subtotal.toFixed(2) }}</span
             >
@@ -181,7 +186,7 @@ async function handleCheckout() {
             v-if="cartStore.discountSavings > 0"
             class="flex justify-between text-emerald-400"
           >
-            <span>Promo Discount</span>
+            <span>{{ t('cart.promoDiscount') }}</span>
             <span data-testid="cart-discount"
               >-${{ cartStore.discountSavings.toFixed(2) }}</span
             >
@@ -189,7 +194,7 @@ async function handleCheckout() {
           <div
             class="flex justify-between text-base font-bold text-white pt-1"
           >
-            <span>Total</span>
+            <span>{{ t('cart.total') }}</span>
             <span data-testid="cart-final-total"
               >${{ cartStore.finalTotal.toFixed(2) }}</span
             >
@@ -204,8 +209,8 @@ async function handleCheckout() {
         >
           {{
             cartStore.loading
-              ? 'Placing Order...'
-              : 'Place Order'
+              ? t('cart.placingOrder')
+              : t('cart.placeOrder')
           }}
         </button>
       </div>

@@ -3,7 +3,9 @@ import { onMounted, ref } from 'vue';
 import type { DiscountDto, ProductDto } from '@shop/contracts';
 import { useCatalogStore } from '../stores/catalog.store';
 import { useToastStore } from '../stores/toast.store';
+import { useI18n } from '../i18n';
 
+const { t, locale } = useI18n();
 const catalogStore = useCatalogStore();
 const toastStore = useToastStore();
 
@@ -46,11 +48,19 @@ onMounted(async () => {
 
 async function handleFileUpload(file: File) {
   if (!file.type.startsWith('image/')) {
-    toastStore.show('Invalid File', 'Only image files are allowed.', 'error');
+    toastStore.show(
+      t('admin.invalidFileTitle'),
+      t('admin.invalidFileBody'),
+      'error',
+    );
     return;
   }
   if (file.size > 10 * 1024 * 1024) {
-    toastStore.show('File Too Large', 'Maximum image size is 10 MB.', 'error');
+    toastStore.show(
+      t('admin.fileTooLargeTitle'),
+      t('admin.fileTooLargeBody'),
+      'error',
+    );
     return;
   }
 
@@ -64,15 +74,17 @@ async function handleFileUpload(file: File) {
     imageKey.value = result.key;
     imagePreviewUrl.value = result.publicUrl;
     toastStore.show(
-      'Image Uploaded',
-      'Product image is ready to publish.',
+      t('admin.imageUploadedTitle'),
+      t('admin.imageUploadedBody'),
       'success',
     );
   } catch (err: any) {
     uploadStage.value = 'idle';
     toastStore.show(
-      'Upload Failed',
-      err?.response?.data?.message || err?.message || 'Could not upload image',
+      t('admin.uploadFailedTitle'),
+      err?.response?.data?.message ||
+        err?.message ||
+        t('admin.uploadFailedBody'),
       'error',
     );
   }
@@ -142,8 +154,8 @@ async function handleSaveProduct() {
         isActive: isActive.value,
       });
       toastStore.show(
-        'Product Updated',
-        'Your product changes have been saved.',
+        t('admin.productUpdatedTitle'),
+        t('admin.productUpdatedBody'),
         'success',
       );
     } else {
@@ -157,16 +169,16 @@ async function handleSaveProduct() {
         isActive: isActive.value,
       });
       toastStore.show(
-        'Product Published',
-        'New product is now live in the store catalog.',
+        t('admin.productPublishedTitle'),
+        t('admin.productPublishedBody'),
         'success',
       );
     }
     resetProductForm();
   } catch (err: any) {
     toastStore.show(
-      'Save Error',
-      err?.response?.data?.message || 'Failed to save product',
+      t('admin.saveErrorTitle'),
+      err?.response?.data?.message || t('admin.saveErrorBody'),
       'error',
     );
   }
@@ -177,14 +189,17 @@ async function adjustStock(product: ProductDto, delta: number) {
   try {
     await catalogStore.updateProduct(product.id, { stock: nextStock });
     toastStore.show(
-      'Inventory Adjusted',
-      `${product.title}: stock updated to ${nextStock}`,
+      t('admin.inventoryAdjustedTitle'),
+      t('admin.inventoryAdjustedBody', {
+        title: product.title,
+        stock: nextStock,
+      }),
       'success',
     );
   } catch (err: any) {
     toastStore.show(
-      'Stock Update Failed',
-      err?.response?.data?.message || 'Could not update stock',
+      t('admin.stockUpdateFailedTitle'),
+      err?.response?.data?.message || t('admin.stockUpdateFailedBody'),
       'error',
     );
   }
@@ -196,11 +211,15 @@ async function handleDeleteProduct(product: ProductDto) {
     if (editingProductId.value === product.id) {
       resetProductForm();
     }
-    toastStore.show('Product Deleted', `"${product.title}" removed.`, 'info');
+    toastStore.show(
+      t('admin.productDeletedTitle'),
+      t('admin.productDeletedBody', { title: product.title }),
+      'info',
+    );
   } catch (err: any) {
     toastStore.show(
-      'Delete Error',
-      err?.response?.data?.message || 'Could not delete product',
+      t('admin.deleteErrorTitle'),
+      err?.response?.data?.message || t('admin.deleteErrorBody'),
       'error',
     );
   }
@@ -208,8 +227,9 @@ async function handleDeleteProduct(product: ProductDto) {
 
 async function handleCreateDiscount() {
   try {
+    const code = promoCode.value.trim().toUpperCase();
     await catalogStore.createDiscount({
-      code: promoCode.value.trim().toUpperCase(),
+      code,
       percentage: Number(promoPercentage.value || 0),
       fixedAmount: Number(promoFixedAmount.value || 0),
       validFrom: new Date(promoValidFrom.value).toISOString(),
@@ -222,15 +242,15 @@ async function handleCreateDiscount() {
       isActive: true,
     });
     toastStore.show(
-      'Promo Code Created',
-      `Code "${promoCode.value.trim().toUpperCase()}" is now live.`,
+      t('admin.promoCreatedTitle'),
+      t('admin.promoCreatedBody', { code }),
       'success',
     );
     promoCode.value = '';
   } catch (err: any) {
     toastStore.show(
-      'Promo Error',
-      err?.response?.data?.message || 'Failed to create promo code',
+      t('admin.promoErrorTitle'),
+      err?.response?.data?.message || t('admin.promoErrorBody'),
       'error',
     );
   }
@@ -242,14 +262,19 @@ async function toggleDiscountActive(discount: DiscountDto) {
       isActive: !discount.isActive,
     });
     toastStore.show(
-      'Promo Updated',
-      `${discount.code} is now ${!discount.isActive ? 'active' : 'paused'}.`,
+      t('admin.promoUpdatedTitle'),
+      t('admin.promoUpdatedBody', {
+        code: discount.code,
+        state: !discount.isActive
+          ? t('admin.promoActiveState')
+          : t('admin.promoPausedState'),
+      }),
       'info',
     );
   } catch (err: any) {
     toastStore.show(
-      'Update Failed',
-      err?.response?.data?.message || 'Could not update promo code',
+      t('admin.updateFailedTitle'),
+      err?.response?.data?.message || t('admin.updateFailedBody'),
       'error',
     );
   }
@@ -258,14 +283,24 @@ async function toggleDiscountActive(discount: DiscountDto) {
 async function handleDeleteDiscount(discount: DiscountDto) {
   try {
     await catalogStore.deleteDiscount(discount.id);
-    toastStore.show('Promo Deleted', `Deleted ${discount.code}.`, 'info');
+    toastStore.show(
+      t('admin.promoDeletedTitle'),
+      t('admin.promoDeletedBody', { code: discount.code }),
+      'info',
+    );
   } catch (err: any) {
     toastStore.show(
-      'Delete Failed',
-      err?.response?.data?.message || 'Could not delete promo code',
+      t('admin.deleteFailedTitle'),
+      err?.response?.data?.message || t('admin.deleteFailedBody'),
       'error',
     );
   }
+}
+
+function formatDate(iso: string) {
+  return new Date(iso).toLocaleDateString(
+    locale.value === 'ru' ? 'ru-RU' : 'en-US',
+  );
 }
 </script>
 
@@ -277,11 +312,10 @@ async function handleDeleteDiscount(discount: DiscountDto) {
     >
       <div>
         <h1 class="text-2xl font-extrabold text-white">
-          Store Management
+          {{ t('admin.title') }}
         </h1>
         <p class="mt-1 text-xs text-slate-400">
-          Manage products, inventory levels, product images, and promotional
-          discounts.
+          {{ t('admin.subtitle') }}
         </p>
       </div>
 
@@ -295,7 +329,7 @@ async function handleDeleteDiscount(discount: DiscountDto) {
               : 'border border-slate-700 bg-slate-950 text-slate-300 hover:bg-slate-800'
           "
         >
-          Products &amp; Stock ({{ catalogStore.products.length }})
+          {{ t('admin.tabProducts', { count: catalogStore.products.length }) }}
         </button>
         <button
           @click="activeTab = 'discounts'"
@@ -306,7 +340,7 @@ async function handleDeleteDiscount(discount: DiscountDto) {
               : 'border border-slate-700 bg-slate-950 text-slate-300 hover:bg-slate-800'
           "
         >
-          Promo Codes ({{ catalogStore.discounts.length }})
+          {{ t('admin.tabPromos', { count: catalogStore.discounts.length }) }}
         </button>
       </div>
     </div>
@@ -322,22 +356,26 @@ async function handleDeleteDiscount(discount: DiscountDto) {
       >
         <div class="flex items-center justify-between">
           <h2 class="text-lg font-bold text-white">
-            {{ editingProductId ? 'Edit Product' : 'Create New Product' }}
+            {{
+              editingProductId
+                ? t('admin.editProduct')
+                : t('admin.createProduct')
+            }}
           </h2>
           <button
             v-if="editingProductId"
             @click="resetProductForm"
             class="text-xs font-semibold text-slate-400 hover:text-white"
           >
-            Cancel Edit
+            {{ t('admin.cancelEdit') }}
           </button>
         </div>
 
         <form @submit.prevent="handleSaveProduct" class="space-y-4">
           <div>
-            <label class="block text-xs font-medium text-slate-300 mb-1"
-              >Product Title</label
-            >
+            <label class="block text-xs font-medium text-slate-300 mb-1">
+              {{ t('admin.productTitle') }}
+            </label>
             <input
               v-model="title"
               required
@@ -346,9 +384,9 @@ async function handleDeleteDiscount(discount: DiscountDto) {
           </div>
 
           <div>
-            <label class="block text-xs font-medium text-slate-300 mb-1"
-              >Description</label
-            >
+            <label class="block text-xs font-medium text-slate-300 mb-1">
+              {{ t('admin.description') }}
+            </label>
             <textarea
               v-model="description"
               required
@@ -359,9 +397,9 @@ async function handleDeleteDiscount(discount: DiscountDto) {
 
           <div class="grid grid-cols-2 gap-3">
             <div>
-              <label class="block text-xs font-medium text-slate-300 mb-1"
-                >Price ($)</label
-              >
+              <label class="block text-xs font-medium text-slate-300 mb-1">
+                {{ t('admin.price') }}
+              </label>
               <input
                 v-model="price"
                 type="number"
@@ -372,9 +410,9 @@ async function handleDeleteDiscount(discount: DiscountDto) {
               />
             </div>
             <div>
-              <label class="block text-xs font-medium text-slate-300 mb-1"
-                >Stock</label
-              >
+              <label class="block text-xs font-medium text-slate-300 mb-1">
+                {{ t('admin.stock') }}
+              </label>
               <input
                 v-model="stock"
                 type="number"
@@ -386,9 +424,9 @@ async function handleDeleteDiscount(discount: DiscountDto) {
           </div>
 
           <div>
-            <label class="block text-xs font-medium text-slate-300 mb-1"
-              >Category</label
-            >
+            <label class="block text-xs font-medium text-slate-300 mb-1">
+              {{ t('admin.category') }}
+            </label>
             <select
               v-model="categoryId"
               class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2 text-sm text-white"
@@ -406,7 +444,7 @@ async function handleDeleteDiscount(discount: DiscountDto) {
           <!-- Drag-and-Drop Direct-to-MinIO Presigned Uploader -->
           <div>
             <label class="block text-xs font-medium text-slate-300 mb-1">
-              Product Image (JPG, PNG, WebP, GIF — max 10 MB)
+              {{ t('admin.productImage') }}
             </label>
             <div
               @dragover.prevent="isDragging = true"
@@ -426,11 +464,11 @@ async function handleDeleteDiscount(discount: DiscountDto) {
                 class="mb-3 h-28 w-28 rounded-lg object-cover border border-slate-700"
               />
               <p class="text-xs text-slate-300">
-                Drag &amp; drop an image here, or
+                {{ t('admin.dragDrop') }}
                 <label
                   class="cursor-pointer font-bold text-indigo-400 hover:underline"
                 >
-                  browse
+                  {{ t('admin.browse') }}
                   <input
                     type="file"
                     accept="image/jpeg,image/png,image/webp,image/gif"
@@ -443,19 +481,19 @@ async function handleDeleteDiscount(discount: DiscountDto) {
                 v-if="uploadStage === 'signing'"
                 class="mt-2 text-xs text-amber-400"
               >
-                Preparing secure upload...
+                {{ t('admin.preparingUpload') }}
               </p>
               <p
                 v-else-if="uploadStage === 'uploading'"
                 class="mt-2 text-xs text-indigo-400"
               >
-                Uploading image...
+                {{ t('admin.uploadingImage') }}
               </p>
               <p
                 v-else-if="imageKey"
                 class="mt-2 text-[11px] font-medium text-emerald-400"
               >
-                Image uploaded and ready
+                {{ t('admin.imageUploadedReady') }}
               </p>
             </div>
           </div>
@@ -465,7 +503,11 @@ async function handleDeleteDiscount(discount: DiscountDto) {
             :disabled="uploadStage === 'signing' || uploadStage === 'uploading'"
             class="w-full rounded-xl bg-indigo-600 py-2.5 text-sm font-bold text-white hover:bg-indigo-500 disabled:opacity-50 transition"
           >
-            {{ editingProductId ? 'Save Product Changes' : 'Publish Product' }}
+            {{
+              editingProductId
+                ? t('admin.saveChanges')
+                : t('admin.publishProduct')
+            }}
           </button>
         </form>
       </div>
@@ -474,7 +516,9 @@ async function handleDeleteDiscount(discount: DiscountDto) {
       <div
         class="lg:col-span-7 rounded-2xl border border-slate-800 bg-slate-900/80 p-6 space-y-4"
       >
-        <h2 class="text-lg font-bold text-white">Catalog Inventory</h2>
+        <h2 class="text-lg font-bold text-white">
+          {{ t('admin.catalogInventory') }}
+        </h2>
         <div class="space-y-3 max-h-[640px] overflow-y-auto pr-1">
           <div
             v-for="prod in catalogStore.products"
@@ -499,7 +543,7 @@ async function handleDeleteDiscount(discount: DiscountDto) {
                       prod.stock === 0 ? 'text-rose-400 font-bold' : 'text-emerald-400'
                     "
                   >
-                    Stock: {{ prod.stock }}
+                    {{ t('admin.stockLabel', { count: prod.stock }) }}
                   </span>
                 </div>
               </div>
@@ -522,13 +566,13 @@ async function handleDeleteDiscount(discount: DiscountDto) {
                 @click="startEditProduct(prod)"
                 class="rounded-lg border border-indigo-500/30 bg-indigo-950/30 px-2.5 py-1 text-xs font-semibold text-indigo-300 hover:bg-indigo-900/40"
               >
-                Edit
+                {{ t('admin.edit') }}
               </button>
               <button
                 @click="handleDeleteProduct(prod)"
                 class="rounded-lg border border-rose-500/30 bg-rose-950/30 px-2.5 py-1 text-xs font-semibold text-rose-300 hover:bg-rose-900/40"
               >
-                Delete
+                {{ t('admin.delete') }}
               </button>
             </div>
           </div>
@@ -541,12 +585,14 @@ async function handleDeleteDiscount(discount: DiscountDto) {
       <div
         class="lg:col-span-5 rounded-2xl border border-slate-800 bg-slate-900/80 p-6 space-y-4"
       >
-        <h2 class="text-lg font-bold text-white">Create Promo Code</h2>
+        <h2 class="text-lg font-bold text-white">
+          {{ t('admin.createPromo') }}
+        </h2>
         <form @submit.prevent="handleCreateDiscount" class="space-y-3.5">
           <div>
-            <label class="block text-xs font-medium text-slate-300 mb-1"
-              >Promo Code</label
-            >
+            <label class="block text-xs font-medium text-slate-300 mb-1">
+              {{ t('admin.promoCode') }}
+            </label>
             <input
               v-model="promoCode"
               required
@@ -557,9 +603,9 @@ async function handleDeleteDiscount(discount: DiscountDto) {
 
           <div class="grid grid-cols-2 gap-3">
             <div>
-              <label class="block text-xs font-medium text-slate-300 mb-1"
-                >Percent Off (%)</label
-              >
+              <label class="block text-xs font-medium text-slate-300 mb-1">
+                {{ t('admin.percentOff') }}
+              </label>
               <input
                 v-model="promoPercentage"
                 type="number"
@@ -569,9 +615,9 @@ async function handleDeleteDiscount(discount: DiscountDto) {
               />
             </div>
             <div>
-              <label class="block text-xs font-medium text-slate-300 mb-1"
-                >Fixed Off ($)</label
-              >
+              <label class="block text-xs font-medium text-slate-300 mb-1">
+                {{ t('admin.fixedOff') }}
+              </label>
               <input
                 v-model="promoFixedAmount"
                 type="number"
@@ -584,26 +630,26 @@ async function handleDeleteDiscount(discount: DiscountDto) {
 
           <div class="grid grid-cols-2 gap-3">
             <div>
-              <label class="block text-xs font-medium text-slate-300 mb-1"
-                >Max Total Uses</label
-              >
+              <label class="block text-xs font-medium text-slate-300 mb-1">
+                {{ t('admin.maxTotalUses') }}
+              </label>
               <input
                 v-model="promoMaxUses"
                 type="number"
                 min="1"
-                placeholder="Unlimited"
+                :placeholder="t('admin.unlimited')"
                 class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2 text-sm text-white"
               />
             </div>
             <div>
-              <label class="block text-xs font-medium text-slate-300 mb-1"
-                >Max Uses / User</label
-              >
+              <label class="block text-xs font-medium text-slate-300 mb-1">
+                {{ t('admin.maxUsesPerUser') }}
+              </label>
               <input
                 v-model="promoMaxUsesPerUser"
                 type="number"
                 min="1"
-                placeholder="Unlimited"
+                :placeholder="t('admin.unlimited')"
                 class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2 text-sm text-white"
               />
             </div>
@@ -611,9 +657,9 @@ async function handleDeleteDiscount(discount: DiscountDto) {
 
           <div class="grid grid-cols-2 gap-3">
             <div>
-              <label class="block text-xs font-medium text-slate-300 mb-1"
-                >Valid From</label
-              >
+              <label class="block text-xs font-medium text-slate-300 mb-1">
+                {{ t('admin.validFrom') }}
+              </label>
               <input
                 v-model="promoValidFrom"
                 type="datetime-local"
@@ -622,9 +668,9 @@ async function handleDeleteDiscount(discount: DiscountDto) {
               />
             </div>
             <div>
-              <label class="block text-xs font-medium text-slate-300 mb-1"
-                >Valid Until</label
-              >
+              <label class="block text-xs font-medium text-slate-300 mb-1">
+                {{ t('admin.validUntil') }}
+              </label>
               <input
                 v-model="promoValidUntil"
                 type="datetime-local"
@@ -638,7 +684,7 @@ async function handleDeleteDiscount(discount: DiscountDto) {
             type="submit"
             class="w-full rounded-xl bg-indigo-600 py-2.5 text-sm font-bold text-white hover:bg-indigo-500 transition"
           >
-            Create Promo Code
+            {{ t('admin.createPromo') }}
           </button>
         </form>
       </div>
@@ -646,7 +692,9 @@ async function handleDeleteDiscount(discount: DiscountDto) {
       <div
         class="lg:col-span-7 rounded-2xl border border-slate-800 bg-slate-900/80 p-6 space-y-4"
       >
-        <h2 class="text-lg font-bold text-white">Active &amp; Scheduled Promos</h2>
+        <h2 class="text-lg font-bold text-white">
+          {{ t('admin.activePromosTitle') }}
+        </h2>
         <div class="space-y-3">
           <div
             v-for="d in catalogStore.discounts"
@@ -666,21 +714,37 @@ async function handleDeleteDiscount(discount: DiscountDto) {
                       : 'bg-slate-800 text-slate-400'
                   "
                 >
-                  {{ d.isActive ? 'ACTIVE' : 'PAUSED' }}
+                  {{
+                    d.isActive
+                      ? t('admin.statusActive')
+                      : t('admin.statusPaused')
+                  }}
                 </span>
               </div>
               <p class="mt-1 text-xs text-slate-300">
-                {{ d.percentage > 0 ? `${d.percentage}% off` : '' }}
+                {{
+                  d.percentage > 0
+                    ? t('admin.percentOffTag', { pct: d.percentage })
+                    : ''
+                }}
                 {{ d.percentage > 0 && d.fixedAmount > 0 ? ' + ' : '' }}
-                {{ d.fixedAmount > 0 ? `$${d.fixedAmount} off` : '' }}
-                · Used: <strong>{{ d.usedCount }}</strong>
+                {{
+                  d.fixedAmount > 0
+                    ? t('admin.fixedOffTag', { amt: d.fixedAmount })
+                    : ''
+                }}
+                · {{ t('admin.used') }} <strong>{{ d.usedCount }}</strong>
                 <span v-if="d.maxUses !== null"> / {{ d.maxUses }}</span>
                 <span v-if="d.maxUsesPerUser !== null">
-                  · Limit {{ d.maxUsesPerUser }}/user
+                  · {{ t('admin.limitPerUser', { count: d.maxUsesPerUser }) }}
                 </span>
               </p>
               <p class="text-[11px] text-slate-500">
-                Valid until {{ new Date(d.validUntil).toLocaleDateString() }}
+                {{
+                  t('admin.validUntilDate', {
+                    date: formatDate(d.validUntil),
+                  })
+                }}
               </p>
             </div>
 
@@ -689,13 +753,13 @@ async function handleDeleteDiscount(discount: DiscountDto) {
                 @click="toggleDiscountActive(d)"
                 class="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:bg-slate-800"
               >
-                {{ d.isActive ? 'Pause' : 'Activate' }}
+                {{ d.isActive ? t('admin.pause') : t('admin.activate') }}
               </button>
               <button
                 @click="handleDeleteDiscount(d)"
                 class="rounded-lg border border-rose-500/30 bg-rose-950/30 px-3 py-1.5 text-xs font-semibold text-rose-300 hover:bg-rose-900/40"
               >
-                Delete
+                {{ t('admin.delete') }}
               </button>
             </div>
           </div>

@@ -3,11 +3,13 @@ import { onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { Bell, Check } from 'lucide-vue-next';
 import type { ProductDto, ProductReviewsResponse } from '@shop/contracts';
+import { useI18n } from '../i18n';
 import { useCatalogStore } from '../stores/catalog.store';
 import { useCartStore } from '../stores/cart.store';
 import { useAuthStore } from '../stores/auth.store';
 import { useToastStore } from '../stores/toast.store';
 
+const { t } = useI18n();
 const route = useRoute();
 const router = useRouter();
 const catalogStore = useCatalogStore();
@@ -88,14 +90,17 @@ async function handleSubscribeStockAlert() {
     const res = await catalogStore.subscribeStockAlert(product.value.id, email);
     stockAlertSubscribed.value = res.subscribed;
     toastStore.show(
-      'Back-in-Stock Alert Active',
-      `We will notify ${res.email} as soon as "${product.value.title}" is back in stock!`,
+      t('product.alertActiveTitle'),
+      t('product.alertActiveBody', {
+        email: res.email,
+        title: product.value.title,
+      }),
       'success',
     );
   } catch (err: any) {
     toastStore.show(
-      'Subscription Failed',
-      err?.response?.data?.message || 'Could not set restock alert',
+      t('product.alertFailedTitle'),
+      err?.response?.data?.message || t('product.alertFailedBody'),
       'error',
     );
   } finally {
@@ -113,8 +118,8 @@ async function handleSubmitReview() {
     });
     reviewComment.value = '';
     toastStore.show(
-      'Review Published',
-      'Thank you for sharing your verified review.',
+      t('product.reviewPublishedTitle'),
+      t('product.reviewPublishedBody'),
       'success',
     );
     const [updatedProd, updatedReviews] = await Promise.all([
@@ -125,8 +130,8 @@ async function handleSubmitReview() {
     reviewsData.value = updatedReviews;
   } catch (err: any) {
     toastStore.show(
-      'Review Rejected',
-      err?.response?.data?.message || 'Could not submit review',
+      t('product.reviewRejectedTitle'),
+      err?.response?.data?.message || t('product.reviewRejectedBody'),
       'error',
     );
   } finally {
@@ -137,7 +142,7 @@ async function handleSubmitReview() {
 
 <template>
   <div v-if="loading" class="py-16 text-center text-slate-400">
-    Loading product details...
+    {{ t('product.loading') }}
   </div>
 
   <div v-else-if="product" class="space-y-8">
@@ -183,7 +188,7 @@ async function handleSubmitReview() {
             to="/"
             class="inline-flex items-center text-xs font-medium text-indigo-400 hover:text-indigo-300"
           >
-            ← Back to Catalog
+            ← {{ t('product.backToCatalog') }}
           </router-link>
           <div class="flex flex-wrap items-center gap-2">
             <span
@@ -200,7 +205,7 @@ async function handleSubmitReview() {
                   : 'bg-rose-500/10 text-rose-400'
               "
             >
-              {{ product.stock }} units available
+              {{ t('product.unitsAvailable', { count: product.stock }) }}
             </span>
             <span
               v-if="(product.reviewsCount || 0) > 0"
@@ -209,7 +214,7 @@ async function handleSubmitReview() {
               ★ {{ Number(product.avgRating || 0).toFixed(1) }} ({{
                 product.reviewsCount
               }}
-              verified)
+              {{ t('product.verifiedShort') }})
             </span>
           </div>
 
@@ -225,7 +230,9 @@ async function handleSubmitReview() {
           class="border-t border-slate-800 pt-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between"
         >
           <div>
-            <span class="text-xs text-slate-400 block">Unit Price</span>
+            <span class="text-xs text-slate-400 block">{{
+              t('product.unitPrice')
+            }}</span>
             <span class="text-3xl font-black text-white">
               ${{ Number(product.price).toFixed(2) }}
             </span>
@@ -237,7 +244,7 @@ async function handleSubmitReview() {
             data-testid="detail-add-to-cart-btn"
             class="rounded-xl bg-indigo-600 px-8 py-3.5 text-sm font-semibold text-white shadow-lg shadow-indigo-600/30 transition hover:bg-indigo-500"
           >
-            Add to Cart
+            {{ t('product.addToCart') }}
           </button>
 
           <div
@@ -245,7 +252,7 @@ async function handleSubmitReview() {
             class="inline-flex items-center gap-2 rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-5 py-3 text-xs font-bold text-emerald-300"
           >
             <Check class="h-4 w-4" />
-            <span>Back-in-Stock Alert Active</span>
+            <span>{{ t('product.alertActive') }}</span>
           </div>
 
           <form
@@ -258,7 +265,7 @@ async function handleSubmitReview() {
               v-model="alertEmail"
               type="email"
               required
-              placeholder="Your email for restock alert"
+              :placeholder="t('product.alertEmailPlaceholder')"
               class="rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-xs text-white placeholder-slate-500"
             />
             <button
@@ -271,8 +278,8 @@ async function handleSubmitReview() {
               <span>
                 {{
                   subscribingAlert
-                    ? 'Subscribing...'
-                    : 'Notify When Back in Stock'
+                    ? t('product.subscribing')
+                    : t('product.notifyBackInStock')
                 }}
               </span>
             </button>
@@ -281,7 +288,7 @@ async function handleSubmitReview() {
       </div>
     </div>
 
-    <!-- Verified Purchase Reviews Section (Event-Driven Local Projection) -->
+    <!-- Verified Purchase Reviews Section -->
     <section
       v-if="reviewsData"
       class="rounded-2xl border border-slate-800 bg-slate-900/60 p-8 space-y-6"
@@ -291,10 +298,10 @@ async function handleSubmitReview() {
       >
         <div>
           <h2 class="text-xl font-extrabold text-white">
-            Verified Customer Reviews
+            {{ t('product.reviewsTitle') }}
           </h2>
           <p class="text-xs text-slate-400">
-            All reviews are verified from confirmed NovaShop purchases.
+            {{ t('product.reviewsSubtitle') }}
           </p>
         </div>
         <div class="text-right">
@@ -302,21 +309,24 @@ async function handleSubmitReview() {
             ★ {{ reviewsData.avgRating.toFixed(1) }}
           </span>
           <span class="block text-xs text-slate-400">
-            {{ reviewsData.reviewsCount }} review{{
-              reviewsData.reviewsCount === 1 ? '' : 's'
+            {{ reviewsData.reviewsCount }}
+            {{
+              reviewsData.reviewsCount === 1
+                ? t('product.reviewSingle')
+                : t('product.reviewPlural')
             }}
           </span>
         </div>
       </div>
 
-      <!-- Review Submission Form (Only unlocked for verified buyers!) -->
+      <!-- Review Submission Form -->
       <div
         v-if="reviewsData.canReview"
         class="rounded-xl border border-emerald-500/30 bg-emerald-950/20 p-5 space-y-4"
       >
         <div class="flex items-center justify-between">
           <span class="text-xs font-bold text-emerald-300">
-            ✓ Verified Purchase unlocked — share your feedback
+            ✓ {{ t('product.reviewUnlocked') }}
           </span>
           <div class="flex items-center gap-1">
             <button
@@ -338,7 +348,7 @@ async function handleSubmitReview() {
             required
             minlength="3"
             rows="3"
-            placeholder="What did you like or dislike about this product?"
+            :placeholder="t('product.reviewPlaceholder')"
             class="w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-2.5 text-sm text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none"
           ></textarea>
           <button
@@ -347,7 +357,11 @@ async function handleSubmitReview() {
             data-testid="submit-review-btn"
             class="rounded-xl bg-emerald-600 px-5 py-2 text-xs font-bold text-white hover:bg-emerald-500 disabled:opacity-50 transition"
           >
-            {{ submittingReview ? 'Publishing...' : 'Submit Verified Review' }}
+            {{
+              submittingReview
+                ? t('product.publishing')
+                : t('product.submitReview')
+            }}
           </button>
         </form>
       </div>
@@ -356,7 +370,7 @@ async function handleSubmitReview() {
         v-else-if="reviewsData.hasReviewed"
         class="rounded-xl border border-indigo-500/30 bg-indigo-950/20 px-4 py-3 text-xs text-indigo-300"
       >
-        You have already submitted a verified review for this product.
+        {{ t('product.alreadyReviewed') }}
       </div>
 
       <div
@@ -365,8 +379,8 @@ async function handleSubmitReview() {
       >
         {{
           authStore.isAuthenticated
-            ? 'Only customers who have purchased this product can leave a verified review.'
-            : 'Sign in and purchase this item to leave a verified review.'
+            ? t('product.onlyBuyersAuth')
+            : t('product.onlyBuyersGuest')
         }}
       </div>
 
@@ -375,7 +389,7 @@ async function handleSubmitReview() {
         v-if="reviewsData.items.length === 0"
         class="py-6 text-center text-sm text-slate-500"
       >
-        No reviews yet. Be the first verified buyer to review this product!
+        {{ t('product.noReviews') }}
       </div>
 
       <div v-else class="space-y-3">
@@ -396,7 +410,7 @@ async function handleSubmitReview() {
               <span
                 class="rounded-full bg-emerald-500/15 border border-emerald-500/30 px-2 py-0.5 text-[10px] font-bold text-emerald-300"
               >
-                ✓ Verified Purchase
+                ✓ {{ t('product.verifiedPurchaseBadge') }}
               </span>
             </div>
             <span class="text-[11px] text-slate-500">
