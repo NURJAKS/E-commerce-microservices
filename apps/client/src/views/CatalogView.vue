@@ -1,11 +1,23 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
+import {
+  ArrowUpDown,
+  Check,
+  ChevronDown,
+  RotateCcw,
+  Search,
+  Sparkles,
+  X,
+  Zap,
+} from 'lucide-vue-next';
 import type { ProductDto } from '@shop/contracts';
 import { useCatalogStore } from '../stores/catalog.store';
 import { useCartStore } from '../stores/cart.store';
 import { useAuthStore } from '../stores/auth.store';
 import { useToastStore } from '../stores/toast.store';
+
+type SortValue = 'relevance' | 'newest' | 'price_asc' | 'price_desc';
 
 const catalogStore = useCatalogStore();
 const cartStore = useCartStore();
@@ -15,8 +27,37 @@ const router = useRouter();
 
 const localSearch = ref('');
 const showSuggestions = ref(false);
+const sortDropdownOpen = ref(false);
+const sortDropdownRef = ref<HTMLElement | null>(null);
 const alertedProductIds = ref<Set<string>>(new Set());
 let debounceTimer: ReturnType<typeof setTimeout> | null = null;
+let priceDebounceTimer: ReturnType<typeof setTimeout> | null = null;
+
+const sortOptions = computed<
+  Array<{ value: SortValue; label: string; hint: string }>
+>(() => [
+  ...(catalogStore.searchQuery
+    ? [
+        {
+          value: 'relevance' as SortValue,
+          label: 'Best Match',
+          hint: 'FTS + Trigram',
+        },
+      ]
+    : []),
+  { value: 'newest', label: 'Newest Arrivals', hint: 'Latest' },
+  { value: 'price_asc', label: 'Price: Low to High', hint: 'Asc' },
+  { value: 'price_desc', label: 'Price: High to Low', hint: 'Desc' },
+]);
+
+const activeSortLabel = computed(() => {
+  const match = sortOptions.value.find((o) => o.value === catalogStore.sortBy);
+  return match?.label || 'Newest Arrivals';
+});
+
+const hasPriceFilter = computed(
+  () => catalogStore.minPrice !== '' || catalogStore.maxPrice !== '',
+);
 
 // Hide internal failure-simulation promo code from public storefront marketing badges
 const publicDiscounts = computed(() =>
@@ -33,7 +74,26 @@ const hasActiveFilters = computed(() =>
   ),
 );
 
+function handleDocumentClick(event: MouseEvent) {
+  if (
+    sortDropdownOpen.value &&
+    sortDropdownRef.value &&
+    !sortDropdownRef.value.contains(event.target as Node)
+  ) {
+    sortDropdownOpen.value = false;
+  }
+}
+
+function handleKeydown(event: KeyboardEvent) {
+  if (event.key === 'Escape') {
+    sortDropdownOpen.value = false;
+    showSuggestions.value = false;
+  }
+}
+
 onMounted(async () => {
+  document.addEventListener('click', handleDocumentClick);
+  document.addEventListener('keydown', handleKeydown);
   localSearch.value = catalogStore.searchQuery;
   await Promise.all([
     catalogStore.fetchCategories(),
@@ -45,8 +105,35 @@ onMounted(async () => {
 });
 
 onUnmounted(() => {
+  document.removeEventListener('click', handleDocumentClick);
+  document.removeEventListener('keydown', handleKeydown);
   if (debounceTimer) clearTimeout(debounceTimer);
+  if (priceDebounceTimer) clearTimeout(priceDebounceTimer);
 });
+
+function onPriceInput() {
+  if (priceDebounceTimer) clearTimeout(priceDebounceTimer);
+  priceDebounceTimer = setTimeout(() => {
+    catalogStore.applyFilters();
+  }, 350);
+}
+
+function clearPriceFilter() {
+  catalogStore.minPrice = '';
+  catalogStore.maxPrice = '';
+  catalogStore.applyFilters();
+}
+
+function toggleInStockOnly() {
+  catalogStore.inStockOnly = !catalogStore.inStockOnly;
+  catalogStore.applyFilters();
+}
+
+function selectSort(value: SortValue) {
+  catalogStore.sortBy = value;
+  sortDropdownOpen.value = false;
+  catalogStore.applyFilters();
+}
 
 function onSearchInput() {
   if (debounceTimer) clearTimeout(debounceTimer);
@@ -135,7 +222,8 @@ async function handleNotifyStock(product: ProductDto) {
         <span
           class="inline-flex items-center gap-1.5 rounded-full bg-indigo-500/10 px-3 py-1 text-xs font-semibold text-indigo-400 border border-indigo-500/20"
         >
-          ⚡ Fast Delivery &amp; Secure Checkout
+          <Zap class="h-3.5 w-3.5 text-indigo-400" />
+          Fast Delivery &amp; Secure Checkout
         </span>
         <h1 class="text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
           Premium Tech &amp; Accessories
@@ -205,15 +293,18 @@ async function handleNotifyStock(product: ProductDto) {
           class="relative flex w-full lg:w-96 gap-2"
         >
           <div class="relative flex-1">
+            <Search
+              class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500"
+            />
             <input
               v-model="localSearch"
               @input="onSearchInput"
               @focus="showSuggestions = catalogStore.suggestions.length > 0"
               @blur="closeSuggestionsDelayed"
               type="text"
-              placeholder='Search (try typos like "keybord" or "headfones")...'
+              placeholder='Search (try "keybord" or "headfones")...'
               data-testid="catalog-search-input"
-              class="w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-2 text-sm text-white placeholder-slate-500 focus:border-indigo-500 focus:outline-none"
+              class="w-full rounded-xl border border-slate-800 bg-slate-950/90 pl-10 pr-4 py-2 text-sm text-white placeholder-slate-500 transition-all duration-200 hover:border-slate-700 focus:border-indigo-500/80 focus:ring-2 focus:ring-indigo-500/20 focus:outline-none"
             />
 
             <!-- Autocomplete Dropdown -->
@@ -261,64 +352,165 @@ async function handleNotifyStock(product: ProductDto) {
         </form>
       </div>
 
-      <!-- Price Range, In-Stock & Sort Controls -->
+      <!-- Price Range, In-Stock & Sort Controls (Custom Glassmorphic Toolbar) -->
       <div
-        class="flex flex-wrap items-center gap-3 border-t border-slate-800 pt-4 text-xs"
+        class="flex flex-wrap items-center gap-3 border-t border-slate-800/80 pt-4 text-xs"
       >
-        <div class="flex items-center gap-1.5">
-          <span class="text-slate-400">Price:</span>
-          <input
-            v-model="catalogStore.minPrice"
-            @change="catalogStore.applyFilters()"
-            type="number"
-            min="0"
-            placeholder="Min $"
-            class="w-24 rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-white placeholder-slate-500"
-          />
-          <span class="text-slate-500">–</span>
-          <input
-            v-model="catalogStore.maxPrice"
-            @change="catalogStore.applyFilters()"
-            type="number"
-            min="0"
-            placeholder="Max $"
-            class="w-24 rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-white placeholder-slate-500"
-          />
+        <!-- Unified Price Range Pill -->
+        <div
+          class="group inline-flex items-center rounded-xl border border-slate-800 bg-slate-950/90 px-2.5 py-1.5 shadow-inner shadow-black/20 transition-all duration-200 hover:border-slate-700 focus-within:border-indigo-500/70 focus-within:ring-2 focus-within:ring-indigo-500/20"
+        >
+          <span
+            class="mr-2 select-none text-[11px] font-semibold uppercase tracking-wider text-slate-500"
+          >
+            Price
+          </span>
+          <div class="flex items-center">
+            <span class="select-none text-slate-500 mr-1 font-medium">$</span>
+            <input
+              v-model="catalogStore.minPrice"
+              @input="onPriceInput"
+              @keyup.enter="catalogStore.applyFilters()"
+              type="number"
+              min="0"
+              inputmode="numeric"
+              placeholder="Min"
+              aria-label="Minimum price"
+              class="w-16 bg-transparent py-0.5 text-xs font-medium text-white placeholder-slate-500 tabular-nums focus:outline-none"
+            />
+          </div>
+          <span class="mx-2 h-3.5 w-px bg-slate-800" aria-hidden="true"></span>
+          <div class="flex items-center">
+            <span class="select-none text-slate-500 mr-1 font-medium">$</span>
+            <input
+              v-model="catalogStore.maxPrice"
+              @input="onPriceInput"
+              @keyup.enter="catalogStore.applyFilters()"
+              type="number"
+              min="0"
+              inputmode="numeric"
+              placeholder="Max"
+              aria-label="Maximum price"
+              class="w-16 bg-transparent py-0.5 text-xs font-medium text-white placeholder-slate-500 tabular-nums focus:outline-none"
+            />
+          </div>
+          <button
+            v-if="hasPriceFilter"
+            type="button"
+            @click="clearPriceFilter"
+            aria-label="Clear price range"
+            class="ml-1.5 rounded-md p-0.5 text-slate-500 hover:bg-slate-800 hover:text-slate-200 transition"
+          >
+            <X class="h-3.5 w-3.5" />
+          </button>
         </div>
 
-        <label
-          class="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-slate-300"
+        <!-- Custom Tactile Toggle Switch (Replaces native HTML checkbox) -->
+        <button
+          type="button"
+          role="switch"
+          :aria-checked="catalogStore.inStockOnly"
+          @click="toggleInStockOnly"
+          data-testid="in-stock-toggle"
+          class="inline-flex cursor-pointer select-none items-center gap-2.5 rounded-xl border px-3.5 py-2 text-xs font-medium transition-all duration-200 active:scale-[0.98]"
+          :class="
+            catalogStore.inStockOnly
+              ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-200 shadow-sm shadow-emerald-500/15'
+              : 'border-slate-800 bg-slate-950/90 text-slate-300 hover:border-slate-700 hover:bg-slate-900/90 hover:text-white'
+          "
         >
-          <input
-            v-model="catalogStore.inStockOnly"
-            @change="catalogStore.applyFilters()"
-            type="checkbox"
-            class="rounded border-slate-600 bg-slate-900 text-indigo-600"
-          />
-          <span>In stock only</span>
-        </label>
-
-        <div class="flex items-center gap-1.5">
-          <span class="text-slate-400">Sort:</span>
-          <select
-            v-model="catalogStore.sortBy"
-            @change="catalogStore.applyFilters()"
-            class="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-white"
+          <span
+            class="relative inline-flex h-4 w-7 shrink-0 items-center rounded-full transition-colors duration-200"
+            :class="
+              catalogStore.inStockOnly
+                ? 'bg-emerald-500 shadow-[0_0_10px_rgba(16,185,129,0.5)]'
+                : 'bg-slate-700'
+            "
           >
-            <option v-if="catalogStore.searchQuery" value="relevance">
-              Best Match (FTS + Trigram)
-            </option>
-            <option value="newest">Newest</option>
-            <option value="price_asc">Price: Low → High</option>
-            <option value="price_desc">Price: High → Low</option>
-          </select>
+            <span
+              class="inline-block h-3 w-3 transform rounded-full bg-white shadow-sm transition-transform duration-200"
+              :class="
+                catalogStore.inStockOnly ? 'translate-x-3.5' : 'translate-x-0.5'
+              "
+            />
+          </span>
+          <span>In stock only</span>
+        </button>
+
+        <!-- Custom Floating Glassmorphic Sort Dropdown (Replaces native OS select) -->
+        <div ref="sortDropdownRef" class="relative">
+          <button
+            type="button"
+            @click="sortDropdownOpen = !sortDropdownOpen"
+            aria-haspopup="listbox"
+            :aria-expanded="sortDropdownOpen"
+            data-testid="sort-dropdown-trigger"
+            class="inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-medium transition-all duration-200 active:scale-[0.98]"
+            :class="
+              sortDropdownOpen
+                ? 'border-indigo-500/70 bg-slate-900 text-white ring-2 ring-indigo-500/20'
+                : 'border-slate-800 bg-slate-950/90 text-slate-200 hover:border-slate-700 hover:bg-slate-900/90 hover:text-white'
+            "
+          >
+            <ArrowUpDown class="h-3.5 w-3.5 text-indigo-400" />
+            <span class="text-slate-400">Sort:</span>
+            <span class="font-semibold text-white">{{ activeSortLabel }}</span>
+            <ChevronDown
+              class="h-3.5 w-3.5 text-slate-400 transition-transform duration-200"
+              :class="sortDropdownOpen ? 'rotate-180 text-indigo-300' : ''"
+            />
+          </button>
+
+          <Transition name="popover">
+            <div
+              v-if="sortDropdownOpen"
+              role="listbox"
+              class="absolute left-0 top-full z-40 mt-2 w-60 overflow-hidden rounded-xl border border-slate-700/80 bg-slate-900/95 p-1.5 shadow-2xl shadow-black/60 backdrop-blur-xl"
+            >
+              <button
+                v-for="option in sortOptions"
+                :key="option.value"
+                type="button"
+                role="option"
+                :aria-selected="catalogStore.sortBy === option.value"
+                @click="selectSort(option.value)"
+                class="flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-xs transition-all duration-150"
+                :class="
+                  catalogStore.sortBy === option.value
+                    ? 'bg-indigo-500/15 font-semibold text-indigo-200'
+                    : 'font-medium text-slate-300 hover:bg-slate-800/80 hover:text-white'
+                "
+              >
+                <span class="flex items-center gap-2">
+                  <Sparkles
+                    v-if="option.value === 'relevance'"
+                    class="h-3.5 w-3.5 text-indigo-400"
+                  />
+                  <span>{{ option.label }}</span>
+                </span>
+                <span class="flex items-center gap-1.5">
+                  <span
+                    class="rounded-md bg-slate-800/80 px-1.5 py-0.5 text-[10px] text-slate-400"
+                  >
+                    {{ option.hint }}
+                  </span>
+                  <Check
+                    v-if="catalogStore.sortBy === option.value"
+                    class="h-3.5 w-3.5 text-indigo-400"
+                  />
+                </span>
+              </button>
+            </div>
+          </Transition>
         </div>
 
         <button
           v-if="hasActiveFilters"
+          type="button"
           @click="handleResetFilters"
-          class="ml-auto rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-semibold text-slate-300 hover:bg-slate-800"
+          class="ml-auto inline-flex items-center gap-1.5 rounded-xl border border-slate-800 bg-slate-950/80 px-3.5 py-2 text-xs font-semibold text-slate-300 transition-all duration-200 hover:border-rose-500/40 hover:bg-rose-500/10 hover:text-rose-200 active:scale-[0.98]"
         >
+          <RotateCcw class="h-3.5 w-3.5" />
           Clear Filters
         </button>
       </div>
