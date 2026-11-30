@@ -135,14 +135,24 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
+  let restorePromise: Promise<void> | null = null;
+
   async function restoreSessionIfAvailable() {
-    if (user.value && !accessToken.value) {
-      try {
-        await refreshToken();
-      } catch {
-        clearSession();
-      }
+    if (accessToken.value || !user.value) {
+      return;
     }
+    if (!restorePromise) {
+      restorePromise = (async () => {
+        try {
+          await refreshToken();
+        } catch {
+          clearSession();
+        } finally {
+          restorePromise = null;
+        }
+      })();
+    }
+    await restorePromise;
   }
 
   configureHttpAuthCallbacks({

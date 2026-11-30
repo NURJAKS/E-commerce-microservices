@@ -30,6 +30,7 @@ async function loadSessions() {
 }
 
 onMounted(async () => {
+  await authStore.restoreSessionIfAvailable();
   if (!authStore.isAuthenticated) {
     router.push('/login');
     return;
