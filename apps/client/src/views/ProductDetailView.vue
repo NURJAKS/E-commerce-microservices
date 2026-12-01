@@ -72,6 +72,7 @@ watch(
 
 async function handleAddToCart() {
   if (!product.value) return;
+  await authStore.restoreSessionIfAvailable();
   if (!authStore.isAuthenticated) {
     router.push('/login');
     return;

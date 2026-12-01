@@ -17,6 +17,7 @@ async function handleApplyPromo() {
 }
 
 async function handleCheckout() {
+  await authStore.restoreSessionIfAvailable();
   if (!authStore.isAuthenticated) {
     cartStore.isOpen = false;
     router.push('/login');

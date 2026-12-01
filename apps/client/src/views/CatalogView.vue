@@ -193,6 +193,7 @@ function closeSuggestionsDelayed() {
 }
 
 async function handleAddToCart(product: ProductDto) {
+  await authStore.restoreSessionIfAvailable();
   if (!authStore.isAuthenticated) {
     router.push('/login');
     return;
@@ -202,6 +203,7 @@ async function handleAddToCart(product: ProductDto) {
 }
 
 async function handleNotifyStock(product: ProductDto) {
+  await authStore.restoreSessionIfAvailable();
   if (!authStore.isAuthenticated) {
     router.push(`/products/${product.id}`);
     return;
