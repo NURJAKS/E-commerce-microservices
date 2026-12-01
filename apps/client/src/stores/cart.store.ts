@@ -21,6 +21,7 @@ export const useCartStore = defineStore('cart', () => {
   const promoError = ref<string>('');
   const loading = ref<boolean>(false);
   const currentIdempotencyKey = ref<string>('');
+  let cartMutationVersion = 0;
 
   function ensureIdempotencyKey(): string {
     if (!currentIdempotencyKey.value) {
@@ -64,11 +65,15 @@ export const useCartStore = defineStore('cart', () => {
       return;
     }
 
+    const versionAtStart = cartMutationVersion;
     const { data } = await http.get<CartDto>('/cart');
-    items.value = data.items || [];
+    if (versionAtStart === cartMutationVersion) {
+      items.value = data.items || [];
+    }
   }
 
   async function addItem(product: ProductDto, quantity = 1) {
+    cartMutationVersion += 1;
     const toastStore = useToastStore();
 
     // Optimistic UI update
@@ -106,6 +111,7 @@ export const useCartStore = defineStore('cart', () => {
   }
 
   async function updateQuantity(productId: string, quantity: number) {
+    cartMutationVersion += 1;
     // Optimistic UI update
     if (quantity <= 0) {
       items.value = items.value.filter((i) => i.productId !== productId);
@@ -126,6 +132,7 @@ export const useCartStore = defineStore('cart', () => {
   }
 
   async function removeItem(productId: string) {
+    cartMutationVersion += 1;
     items.value = items.value.filter((i) => i.productId !== productId);
     try {
       const { data } = await http.delete<CartDto>(`/cart/items/${productId}`);
@@ -165,6 +172,7 @@ export const useCartStore = defineStore('cart', () => {
   }
 
   async function checkout(): Promise<OrderDto> {
+    cartMutationVersion += 1;
     loading.value = true;
     const idempotencyKey = ensureIdempotencyKey();
     const activePromo = appliedDiscount.value?.valid
