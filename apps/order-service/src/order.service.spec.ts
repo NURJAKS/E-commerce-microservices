@@ -273,7 +273,6 @@ describe('OrderService — Promo Code Calculation, Transactional Outbox & Saga H
     });
 
     it('prevents client-side price tampering by pricing orders strictly from authoritative catalog-service quotes', async () => {
-      // Attacker submits tampered $0.01 unitPrice in cart
       mockCartService.getCart.mockResolvedValue({
         userId: 'attacker-1',
         subtotal: 0.01,
@@ -287,7 +286,6 @@ describe('OrderService — Promo Code Calculation, Transactional Outbox & Saga H
         ],
       });
 
-      // Authoritative catalog_db price is $1999.00 each
       mockCatalogClient.send.mockImplementation((pattern: string) => {
         if (pattern === 'catalog.stock.check') {
           return of({
@@ -531,12 +529,10 @@ describe('OrderService — Promo Code Calculation, Transactional Outbox & Saga H
         'outbox-refund-1',
       );
 
-      // Rejects unauthorized non-owner CUSTOMER
       await expect(
         orderService.requestRefund('ord-refund-1', 'other-user', UserRole.CUSTOMER),
       ).rejects.toThrow(ForbiddenException);
 
-      // Rejects already REFUNDING / REFUNDED
       mockPrisma.order.findUnique.mockResolvedValue({
         ...paidOrder,
         status: 'REFUNDING',
@@ -545,7 +541,6 @@ describe('OrderService — Promo Code Calculation, Transactional Outbox & Saga H
         orderService.requestRefund('ord-refund-1', 'u-1', UserRole.CUSTOMER),
       ).rejects.toThrow(ConflictException);
 
-      // Rejects non-PAID status (e.g. PENDING)
       mockPrisma.order.findUnique.mockResolvedValue({
         ...paidOrder,
         status: 'PENDING',
@@ -554,7 +549,6 @@ describe('OrderService — Promo Code Calculation, Transactional Outbox & Saga H
         orderService.requestRefund('ord-refund-1', 'u-1', UserRole.CUSTOMER),
       ).rejects.toThrow(BadRequestException);
 
-      // Transitions to REFUNDED on payment.refunded
       mockPrisma.order.updateMany.mockClear();
       await orderService.handlePaymentRefunded(
         {
@@ -575,7 +569,6 @@ describe('OrderService — Promo Code Calculation, Transactional Outbox & Saga H
         data: { status: 'REFUNDED' },
       });
 
-      // Deduplicates duplicate payment.refunded via Inbox P2002
       mockPrisma.order.updateMany.mockClear();
       mockPrisma.processedEvent.create.mockRejectedValueOnce(
         Object.assign(new Error('Duplicate'), { code: 'P2002' }),
@@ -610,7 +603,6 @@ describe('OrderService — Promo Code Calculation, Transactional Outbox & Saga H
 
       mockPrisma.order.findUnique.mockResolvedValue(paidOrder);
 
-      // IDOR check: different CUSTOMER user is rejected with 403 Forbidden
       await expect(
         orderService.getInvoiceDownloadUrl(
           'ord-inv-1',
@@ -619,7 +611,6 @@ describe('OrderService — Promo Code Calculation, Transactional Outbox & Saga H
         ),
       ).rejects.toThrow(ForbiddenException);
 
-      // Owner receives 60s Presigned GET URL
       const res = await orderService.getInvoiceDownloadUrl(
         'ord-inv-1',
         'owner-1',
@@ -628,7 +619,6 @@ describe('OrderService — Promo Code Calculation, Transactional Outbox & Saga H
       expect(res.expiresInSeconds).toBe(60);
       expect(res.downloadUrl).toContain('X-Amz-Expires=60');
 
-      // Pending order rejected with 400 BadRequest
       mockPrisma.order.findUnique.mockResolvedValueOnce({
         ...paidOrder,
         status: 'PENDING',
@@ -641,7 +631,6 @@ describe('OrderService — Promo Code Calculation, Transactional Outbox & Saga H
         ),
       ).rejects.toThrow(BadRequestException);
 
-      // Fallback generation when invoiceKey is null
       mockPrisma.order.findUnique.mockResolvedValueOnce({
         ...paidOrder,
         invoiceKey: null,
@@ -653,7 +642,6 @@ describe('OrderService — Promo Code Calculation, Transactional Outbox & Saga H
       );
       expect(mockInvoiceStorage.ensureFallbackInvoice).toHaveBeenCalledTimes(1);
 
-      // Inbox-protected invoice.generated event updates invoiceKey
       mockPrisma.order.updateMany.mockClear();
       await orderService.handleInvoiceGenerated(
         {

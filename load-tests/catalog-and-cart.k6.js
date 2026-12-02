@@ -1,12 +1,3 @@
-/**
- * k6 High-Concurrency Load Test (500 Virtual Users)
- *
- * Demonstrates how Redis Catalog Caching (`catalog:products:*`) and Redis Cart (`cart:{userId}`)
- * allow the NestJS API Gateway to sustain ~2000+ RPS with p95 latency < 50ms.
- *
- * Usage:
- *   k6 run load-tests/catalog-and-cart.k6.js
- */
 import http from 'k6/http';
 import { check, sleep } from 'k6';
 
@@ -25,7 +16,6 @@ export const options = {
 };
 
 export function setup() {
-  // Register a load-test user once before the VU stages start
   const email = `k6-load-${Date.now()}@shop.local`;
   const registerRes = http.post(
     `${BASE_URL}/api/auth/register`,
@@ -59,13 +49,11 @@ export function setup() {
 }
 
 export default function (data) {
-  // 1. Browse cached catalog categories (Redis hit: catalog:categories:all)
   const catRes = http.get(`${BASE_URL}/api/catalog/categories`);
   check(catRes, {
     'categories status 200': (r) => r.status === 200,
   });
 
-  // 2. Browse cached catalog products (Redis hit: catalog:products:list:...)
   const prodRes = http.get(
     `${BASE_URL}/api/catalog/products?page=1&limit=12`,
   );
@@ -73,7 +61,6 @@ export default function (data) {
     'products status 200': (r) => r.status === 200,
   });
 
-  // 3. Add item to high-speed Redis Cart (cart:{userId}) without touching PostgreSQL disk I/O
   if (data.accessToken) {
     const cartRes = http.post(
       `${BASE_URL}/api/cart/items`,

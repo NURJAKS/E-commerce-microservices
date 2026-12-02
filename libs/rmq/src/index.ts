@@ -110,12 +110,10 @@ export class RabbitMQService implements OnModuleInit, OnModuleDestroy {
         });
         this.isConnected = true;
 
-        // 1. Assert primary Topic Exchange
         await this.channel.assertExchange(this.exchange, 'topic', {
           durable: true,
         });
 
-        // 2. Assert Dead Letter Exchange (DLX) and Dead Letter Queue (DLQ)
         await this.channel.assertExchange(SHOP_DLX_EXCHANGE, 'topic', {
           durable: true,
         });
@@ -221,7 +219,6 @@ export class RabbitMQService implements OnModuleInit, OnModuleDestroy {
   ): Promise<void> {
     if (!this.channel) return;
 
-    // Configure queue with Dead Letter Exchange (DLX) for poison message isolation
     await this.channel.assertQueue(queueName, {
       durable: true,
       deadLetterExchange: SHOP_DLX_EXCHANGE,
@@ -262,7 +259,6 @@ export class RabbitMQService implements OnModuleInit, OnModuleDestroy {
           );
 
           if (currentAttempt < MAX_RMQ_RETRY_ATTEMPTS) {
-            // Retry by re-queueing to the same queue with incremented x-retry-count and preserved eventId
             this.channel?.sendToQueue(queueName, msg.content, {
               persistent: true,
               contentType: 'application/json',
@@ -276,7 +272,6 @@ export class RabbitMQService implements OnModuleInit, OnModuleDestroy {
             });
             this.channel?.ack(msg);
           } else {
-            // Exhausted all 3 attempts: NACK with requeue=false so RabbitMQ routes to Dead Letter Exchange (shop.dlx -> shop.dlq)
             this.logger.warn(
               `[${this.options.serviceName}] [traceId=${traceId}] Routing failed message on "${queueName}" to Dead Letter Queue (${SHOP_DLQ_QUEUE}) after ${MAX_RMQ_RETRY_ATTEMPTS} failed attempts`,
             );
@@ -300,19 +295,17 @@ export class RabbitMQService implements OnModuleInit, OnModuleDestroy {
     this.isConnected = false;
 
     try {
-      // Stop accepting new AMQP deliveries before draining in-flight handlers
       if (this.channel && this.consumerTags.length > 0) {
         for (const tag of this.consumerTags) {
           try {
             await this.channel.cancel(tag);
           } catch {
-            // Consumer may already be cancelled
+            // ignore
           }
         }
         this.consumerTags.length = 0;
       }
 
-      // Wait briefly (up to 5s) for active handlers to finish cleanly on SIGTERM
       const deadline = Date.now() + 5000;
       while (this.inFlightCount > 0 && Date.now() < deadline) {
         await new Promise((resolve) => setTimeout(resolve, 50));
@@ -321,7 +314,7 @@ export class RabbitMQService implements OnModuleInit, OnModuleDestroy {
       await this.channel?.close();
       await this.connection?.close();
     } catch {
-      // Ignore shutdown close errors
+      // ignore
     } finally {
       this.channel = null;
       this.connection = null;

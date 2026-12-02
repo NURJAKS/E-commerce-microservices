@@ -79,7 +79,6 @@ describe('AuthService — Argon2id Password Hashing, JWT (with jti) & Refresh Ro
     } as any);
 
     expect(response.user.email).toBe('newuser@example.com');
-    // Security: privilege escalation via self-assigned ADMIN role is blocked
     expect(response.user.role).toBe(UserRole.CUSTOMER);
     expect(response.accessToken).toBeTruthy();
     expect(response.refreshToken).toHaveLength(96);
@@ -241,7 +240,6 @@ describe('AuthService — Argon2id Password Hashing, JWT (with jti) & Refresh Ro
     expect(sessions[0].isCurrent).toBe(true);
     expect(sessions[0].deviceName).toBe('Chrome on Linux');
 
-    // IDOR check: another user cannot revoke sess-1
     mockPrisma.refreshToken.findUnique.mockResolvedValueOnce({
       id: 'sess-1',
       userId: 'user-1',
@@ -251,7 +249,6 @@ describe('AuthService — Argon2id Password Hashing, JWT (with jti) & Refresh Ro
       authService.revokeSession('attacker-2', 'sess-1'),
     ).rejects.toThrow(ForbiddenException);
 
-    // Owner revokes single session family
     mockPrisma.refreshToken.findUnique.mockResolvedValueOnce({
       id: 'sess-1',
       userId: 'user-1',
@@ -263,7 +260,6 @@ describe('AuthService — Argon2id Password Hashing, JWT (with jti) & Refresh Ro
     const revoked = await authService.revokeSession('user-1', 'sess-1');
     expect(revoked).toEqual({ success: true, revokedJtis: ['jti-sess-1'] });
 
-    // Revoke all sessions
     mockPrisma.refreshToken.findMany.mockResolvedValueOnce([
       { lastAccessJti: 'jti-a' },
       { lastAccessJti: 'jti-b' },
@@ -295,14 +291,12 @@ describe('AuthService — Argon2id Password Hashing, JWT (with jti) & Refresh Ro
     expect(setup.otpauthUrl).toContain('otpauth://totp/');
     expect(setup.qrCodeDataUrl).toMatch(/^data:image\/png;base64,/);
 
-    // Security: TOTP secret persisted to DB must be AES-256-GCM encrypted, never plaintext Base32
     const persistedSecret = mockPrisma.user.update.mock.calls[0][0].data.totpSecret;
     expect(persistedSecret).toMatch(/^enc:v1:[0-9a-f]+:[0-9a-f]+:[0-9a-f]+$/);
     expect(persistedSecret).not.toContain(setup.secret);
 
     const validCode = generateTotpToken(setup.secret);
 
-    // Reject bad code on enable
     mockPrisma.user.findUnique.mockResolvedValueOnce({
       id: 'admin-1',
       totpSecret: persistedSecret,
@@ -312,7 +306,6 @@ describe('AuthService — Argon2id Password Hashing, JWT (with jti) & Refresh Ro
       authService.enableTwoFactor('admin-1', '000000'),
     ).rejects.toThrow(BadRequestException);
 
-    // Accept valid code on enable
     mockPrisma.user.findUnique.mockResolvedValueOnce({
       id: 'admin-1',
       totpSecret: persistedSecret,
@@ -321,7 +314,6 @@ describe('AuthService — Argon2id Password Hashing, JWT (with jti) & Refresh Ro
     const enabled = await authService.enableTwoFactor('admin-1', validCode);
     expect(enabled.totpEnabled).toBe(true);
 
-    // Login without totpCode returns 2FA_REQUIRED
     mockPrisma.user.findUnique.mockResolvedValue({
       id: 'admin-1',
       email: 'admin@shop.local',
@@ -338,7 +330,6 @@ describe('AuthService — Argon2id Password Hashing, JWT (with jti) & Refresh Ro
       }),
     ).rejects.toThrow('2FA_REQUIRED');
 
-    // Login with valid totpCode succeeds
     mockPrisma.refreshToken.create.mockResolvedValue({ id: 'rt-2fa' });
     const loggedIn = await authService.login({
       email: 'admin@shop.local',
@@ -347,13 +338,11 @@ describe('AuthService — Argon2id Password Hashing, JWT (with jti) & Refresh Ro
     });
     expect(loggedIn.accessToken).toBeTruthy();
 
-    // Disable 2FA with valid code
     const disabled = await authService.disableTwoFactor('admin-1', validCode);
     expect(disabled.totpEnabled).toBe(false);
   });
 
   it('registers new users and links existing accounts via Google OAuth 2.0', async () => {
-    // 1. New Google user
     mockPrisma.user.findFirst.mockResolvedValueOnce(null);
     mockPrisma.user.create.mockResolvedValueOnce({
       id: 'google-user-1',
@@ -382,7 +371,6 @@ describe('AuthService — Argon2id Password Hashing, JWT (with jti) & Refresh Ro
       expect.objectContaining({ email: 'alex@gmail.com' }),
     );
 
-    // 2. Existing LOCAL user linked to HYBRID
     mockRmqService.publish.mockClear();
     mockPrisma.user.findFirst.mockResolvedValueOnce({
       id: 'local-user-2',

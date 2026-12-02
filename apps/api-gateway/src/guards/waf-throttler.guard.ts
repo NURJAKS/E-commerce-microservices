@@ -25,7 +25,6 @@ export class WafThrottlerGuard implements CanActivate {
 
     const request = context.switchToHttp().getRequest();
     const response = context.switchToHttp().getResponse();
-    // Express resolves `request.ip` safely using `trust proxy = 1` (single Nginx hop), blocking client X-Forwarded-For spoofing
     const ip =
       request.ip || request.socket?.remoteAddress || '127.0.0.1';
     const path: string = request.url || '';

@@ -214,19 +214,16 @@ describe('API Gateway Integration Tests (Supertest: RBAC, HttpOnly Cookie, JWT B
     expect(setCookieHeader).toContain('HttpOnly');
     expect(setCookieHeader).toContain('SameSite=Strict');
 
-    // Token works before logout
     const meBefore = await request(app.getHttpServer())
       .get('/api/auth/me')
       .set('Authorization', `Bearer ${accessToken}`);
     expect(meBefore.status).toBe(200);
 
-    // Logout blacklists the JWT jti in Redis
     await request(app.getHttpServer())
       .post('/api/auth/logout')
       .set('Authorization', `Bearer ${accessToken}`)
       .send({});
 
-    // Reusing the same Access Token after logout is blocked by JwtAuthGuard (401)
     const meAfter = await request(app.getHttpServer())
       .get('/api/auth/me')
       .set('Authorization', `Bearer ${accessToken}`);
@@ -275,7 +272,6 @@ describe('API Gateway Integration Tests (Supertest: RBAC, HttpOnly Cookie, JWT B
     expect(secondAttempt.status).toBe(201);
     expect(secondAttempt.headers['x-idempotency-replayed']).toBe('true');
     expect(secondAttempt.body.id).toBe('order-idem-123');
-    // Underlying OrderService RPC was only called ONCE
     expect(mockOrderClient.send).toHaveBeenCalledTimes(1);
   });
 
@@ -302,7 +298,6 @@ describe('API Gateway Integration Tests (Supertest: RBAC, HttpOnly Cookie, JWT B
       .set('X-Forwarded-For', `198.51.100.99, ${testIp}`)
       .send({ email: 'a@b.c', password: 'password123' });
 
-    // Even with a spoofed leading X-Forwarded-For IP, trust proxy=1 resolves the proxy-appended IP and enforces 429
     expect(sixthAttempt.status).toBe(429);
   });
 
@@ -399,14 +394,12 @@ describe('API Gateway Integration Tests (Supertest: RBAC, HttpOnly Cookie, JWT B
       .send({ refreshToken: 'replayed-refresh-token' });
     expect(reuseRes.status).toBe(401);
 
-    // The active JWT belonging to the compromised family is now immediately blacklisted in Redis
     const blockedMe = await request(app.getHttpServer())
       .get('/api/auth/me')
       .set('Authorization', `Bearer ${activeToken}`);
     expect(blockedMe.status).toBe(401);
     expect(blockedMe.body.message).toContain('revoked');
 
-    // Google OAuth 2.0 initiation sets CSRF state cookie & redirects to accounts.google.com
     process.env.GOOGLE_CLIENT_ID = 'test-google-client-id';
     process.env.GOOGLE_CLIENT_SECRET = 'test-google-secret';
     const oauthRes = await request(app.getHttpServer()).get('/api/auth/google');

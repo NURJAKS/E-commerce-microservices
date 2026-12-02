@@ -44,7 +44,6 @@ async function handleCheckout() {
     <div
       class="relative flex h-full w-full max-w-md flex-col border-l border-slate-800 bg-slate-900 shadow-2xl"
     >
-      <!-- Header -->
       <div
         class="flex items-center justify-between border-b border-slate-800 px-6 py-4"
       >
@@ -64,7 +63,6 @@ async function handleCheckout() {
         </button>
       </div>
 
-      <!-- Items List -->
       <div class="flex-1 overflow-y-auto p-6 space-y-4">
         <div
           v-if="cartStore.items.length === 0"
@@ -129,7 +127,6 @@ async function handleCheckout() {
         </div>
       </div>
 
-      <!-- Footer: Promo Code & Summary -->
       <div
         v-if="cartStore.items.length > 0"
         class="border-t border-slate-800 bg-slate-950 p-6 space-y-4"

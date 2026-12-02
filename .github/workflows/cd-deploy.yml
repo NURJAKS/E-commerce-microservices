@@ -47,7 +47,7 @@ jobs:
         run: |
           if [ -z "$DEPLOY_HOST" ] || [ -z "$DEPLOY_USER" ] || [ -z "$DEPLOY_SSH_KEY" ]; then
             echo "configured=false" >> "$GITHUB_OUTPUT"
-            echo "⚠️ Deployment secrets (DEPLOY_HOST, DEPLOY_USER, DEPLOY_SSH_KEY) are not configured yet."
+            echo "WARN: Deployment secrets (DEPLOY_HOST, DEPLOY_USER, DEPLOY_SSH_KEY) are not configured yet."
             echo "Set them in GitHub Repository -> Settings -> Environments -> staging/production to enable live SSH deployment."
           else
             echo "configured=true" >> "$GITHUB_OUTPUT"
@@ -116,7 +116,7 @@ jobs:
             echo "Running post-deploy readiness smoke test..."
             for i in \$(seq 1 20); do
               if curl -fsS http://127.0.0.1:3000/api/health/ready > /dev/null; then
-                echo "✅ API Gateway readiness probe PASSED!"
+                echo "API Gateway readiness probe passed."
                 docker image prune -f --filter "until=72h" || true
                 exit 0
               fi
@@ -124,7 +124,7 @@ jobs:
               sleep 3
             done
 
-            echo "❌ Post-deploy readiness probe FAILED!"
+            echo "ERROR: Post-deploy readiness probe failed."
             docker compose -f docker-compose.prod.yml ps
             exit 1
           EOF

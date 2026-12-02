@@ -23,10 +23,6 @@ import * as crypto from 'crypto';
 import { Observable, tap, throwError } from 'rxjs';
 import { CurrentUserPayload, UserRole } from '@shop/contracts';
 
-// ==========================================
-// Decorators
-// ==========================================
-
 export const ROLES_KEY = 'roles';
 export const IS_PUBLIC_KEY = 'isPublic';
 
@@ -60,10 +56,6 @@ export const CurrentUser = createParamDecorator(
     return data ? user[data] : user;
   },
 );
-
-// ==========================================
-// Exception Filters
-// ==========================================
 
 @Catch()
 export class HttpExceptionFilter implements ExceptionFilter {
@@ -147,10 +139,6 @@ export class AllRpcExceptionFilter implements RpcExceptionFilter<any> {
   }
 }
 
-// ==========================================
-// Correlation TraceId & Logging Interceptor
-// ==========================================
-
 @Injectable()
 export class LoggingInterceptor implements NestInterceptor {
   private readonly logger = new Logger(LoggingInterceptor.name);
@@ -212,10 +200,6 @@ export class LoggingInterceptor implements NestInterceptor {
   }
 }
 
-/**
- * Helper to attach internal user identity headers (`x-user-id`, `x-user-role`, `x-user-email`, `x-trace-id`)
- * to internal TCP/RMQ microservice payloads from the API Gateway.
- */
 export function withInternalHeaders<T extends Record<string, any>>(
   payload: T,
   user?: CurrentUserPayload,
@@ -239,10 +223,6 @@ export function withInternalHeaders<T extends Record<string, any>>(
   };
 }
 
-/**
- * Resolves the JWT signing/verification secret and fails fast in production
- * if `JWT_ACCESS_SECRET` is omitted, preventing accidental use of a hardcoded dev key.
- */
 const DEV_FALLBACK_JWT_SECRET = 'super-secret-jwt-access-key-shop-2026';
 
 export function resolveJwtAccessSecret(serviceName = 'service'): string {
@@ -258,10 +238,6 @@ export function resolveJwtAccessSecret(serviceName = 'service'): string {
   return DEV_FALLBACK_JWT_SECRET;
 }
 
-/**
- * Checks whether an error is a Prisma unique constraint violation (P2002),
- * used by the Inbox Pattern (`ProcessedEvent`) to detect duplicate event delivery.
- */
 export function isPrismaUniqueConstraintError(err: unknown): boolean {
   return Boolean(
     err &&
@@ -270,10 +246,6 @@ export function isPrismaUniqueConstraintError(err: unknown): boolean {
       (err as { code?: unknown }).code === 'P2002',
   );
 }
-
-// ==========================================
-// Shared Readiness Health Indicators
-// ==========================================
 
 @Injectable()
 export class DependencyHealthIndicator extends HealthIndicator {

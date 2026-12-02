@@ -74,7 +74,7 @@ export const useCatalogStore = defineStore('catalog', () => {
     try {
       await http.post(`/catalog/products/${productId}/view`);
     } catch {
-      // Non-fatal analytics write
+      // ignore
     }
   }
 
@@ -224,12 +224,6 @@ export const useCatalogStore = defineStore('catalog', () => {
     fetchProducts();
   }
 
-  /**
-   * Direct-to-MinIO Presigned PUT Upload:
-   * 1. Requests a 60s SigV4 presigned PUT URL from API Gateway.
-   * 2. Streams raw file bytes directly to MinIO (bypassing API Gateway memory/network).
-   * 3. Returns object `key` (to persist in catalog-service) and `publicUrl` (for immediate preview).
-   */
   async function uploadImageViaPresignedUrl(
     file: File,
     onStage?: (stage: 'signing' | 'uploading' | 'done') => void,

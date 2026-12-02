@@ -35,7 +35,6 @@ export class IdempotencyInterceptor implements NestInterceptor {
     }
 
     const userId = request.user?.userId || request.ip || 'anonymous';
-    // Atomic SET NX EX eliminates TOCTOU races between concurrent retries with the same X-Idempotency-Key
     const acquired = await this.securityRedis.acquireIdempotencyLock(
       userId,
       idempotencyKey,
@@ -47,7 +46,6 @@ export class IdempotencyInterceptor implements NestInterceptor {
         idempotencyKey,
       );
 
-      // Replay cached response for 24h to guarantee idempotency across network retries / double-clicks
       if (existing && existing.status === 'COMPLETED') {
         this.logger.log(
           `[Idempotency] Replaying cached response for user=${userId} key=${idempotencyKey}`,
@@ -58,7 +56,6 @@ export class IdempotencyInterceptor implements NestInterceptor {
         return of(existing.response);
       }
 
-      // Block concurrent in-flight retries before the first transaction finishes
       throw new ConflictException(
         'A request with this X-Idempotency-Key is currently being processed',
       );
@@ -73,7 +70,6 @@ export class IdempotencyInterceptor implements NestInterceptor {
         );
       }),
       catchError(async (err) => {
-        // Release the lock on failure so legitimate retries with the same key are not permanently blocked
         await this.securityRedis.releaseIdempotencyKey(userId, idempotencyKey);
         throw err;
       }),

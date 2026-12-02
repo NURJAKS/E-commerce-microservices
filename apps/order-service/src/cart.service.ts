@@ -42,7 +42,7 @@ export class CartService implements OnModuleInit, OnModuleDestroy {
     try {
       await this.redis.quit();
     } catch {
-      // Ignore shutdown error
+      // ignore
     }
   }
 
@@ -71,7 +71,6 @@ export class CartService implements OnModuleInit, OnModuleDestroy {
       };
     }
 
-    // Auto-extend sliding 14-day TTL on activity
     await this.redis.expire(key, CART_TTL_SECONDS);
 
     const parsed = JSON.parse(raw) as {

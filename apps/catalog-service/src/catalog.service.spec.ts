@@ -93,7 +93,6 @@ describe('CatalogService — Inbox Pattern, Cache Invalidation & TTL Jitter', ()
       expect(ttl).toBeLessThanOrEqual(maxAllowed);
     }
 
-    // Across 100 samples, jitter should produce more than 1 distinct TTL value
     expect(new Set(samples).size).toBeGreaterThan(1);
   });
 
@@ -259,7 +258,6 @@ describe('CatalogService — Inbox Pattern, Cache Invalidation & TTL Jitter', ()
     );
     expect(mockRedis.del).toHaveBeenCalledWith('catalog:products:item:prod-1');
 
-    // Duplicate delivery is ignored via Inbox P2002
     mockPrisma.$executeRaw.mockClear();
     mockPrisma.stockMovement.create.mockClear();
     mockPrisma.processedEvent.create.mockRejectedValueOnce(
@@ -419,7 +417,6 @@ describe('CatalogService — Inbox Pattern, Cache Invalidation & TTL Jitter', ()
     ]);
 
     const recent = await catalogService.getRecentlyViewedProducts('viewer-1', 6);
-    // Preserves Redis ZREVRANGE order (newest viewed first)
     expect(recent.map((p) => p.id)).toEqual(['p-2', 'p-1']);
   });
 
@@ -454,7 +451,6 @@ describe('CatalogService — Inbox Pattern, Cache Invalidation & TTL Jitter', ()
       }),
     );
 
-    // Non-buyer rejected with ForbiddenException
     mockPrisma.product.findUnique.mockResolvedValue({
       id: 'prod-rev-1',
       avgRating: 0,
@@ -468,7 +464,6 @@ describe('CatalogService — Inbox Pattern, Cache Invalidation & TTL Jitter', ()
       }),
     ).rejects.toThrow(ForbiddenException);
 
-    // Verified buyer accepted, denormalized rating updated, Redis cache invalidated
     mockPrisma.verifiedPurchase.findUnique.mockResolvedValueOnce({
       id: 'vp-1',
       userId: 'buyer-1',
@@ -501,7 +496,6 @@ describe('CatalogService — Inbox Pattern, Cache Invalidation & TTL Jitter', ()
     });
     expect(mockRedis.del).toHaveBeenCalledWith('catalog:products:item:prod-rev-1');
 
-    // Duplicate review rejected with ConflictException
     mockPrisma.verifiedPurchase.findUnique.mockResolvedValueOnce({ id: 'vp-1' });
     mockPrisma.review.create.mockRejectedValueOnce(
       Object.assign(new Error('Duplicate'), { code: 'P2002' }),
@@ -517,7 +511,6 @@ describe('CatalogService — Inbox Pattern, Cache Invalidation & TTL Jitter', ()
   });
 
   it('subscribes to Back-in-Stock alerts when stock=0 and emits catalog.product.restocked on 0 -> >0 transition', async () => {
-    // Reject subscription when already in stock
     mockPrisma.product.findUnique.mockResolvedValueOnce({
       id: 'prod-in-stock',
       stock: 5,
@@ -526,7 +519,6 @@ describe('CatalogService — Inbox Pattern, Cache Invalidation & TTL Jitter', ()
       catalogService.subscribeStockAlert('prod-in-stock', 'a@b.c', 'u-1'),
     ).rejects.toThrow(BadRequestException);
 
-    // Subscribe when stock === 0
     mockPrisma.product.findUnique.mockResolvedValueOnce({
       id: 'prod-oos',
       stock: 0,
@@ -542,7 +534,6 @@ describe('CatalogService — Inbox Pattern, Cache Invalidation & TTL Jitter', ()
       email: 'alert@shop.local',
     });
 
-    // Admin restocks 0 -> 12 -> emits catalog.product.restocked
     mockPrisma.product.findUnique
       .mockResolvedValueOnce({
         id: 'prod-oos',

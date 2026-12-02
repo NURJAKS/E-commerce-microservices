@@ -206,7 +206,6 @@ describe('PaymentService — Idempotent Refund Saga Handler', () => {
         'trace-stripe-1',
       );
 
-      // Simulate Stripe sending a duplicate webhook with the exact same event ID
       mockRmqService.publish.mockClear();
       mockPrisma.processedEvent.create.mockRejectedValueOnce(
         Object.assign(new Error('Unique constraint failed'), { code: 'P2002' }),

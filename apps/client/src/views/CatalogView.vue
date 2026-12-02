@@ -74,7 +74,6 @@ const hasPriceFilter = computed(
   () => catalogStore.minPrice !== '' || catalogStore.maxPrice !== '',
 );
 
-// Hide internal failure-simulation promo code from public storefront marketing badges
 const publicDiscounts = computed(() =>
   catalogStore.discounts.filter((d) => d.code !== 'FAIL_PAYMENT'),
 );
@@ -231,7 +230,6 @@ async function handleNotifyStock(product: ProductDto) {
 
 <template>
   <div class="space-y-8">
-    <!-- Hero Banner & Active Promo Badges -->
     <section
       class="relative overflow-hidden rounded-2xl border border-indigo-500/20 bg-gradient-to-br from-slate-900 via-indigo-950/50 to-slate-900 p-8"
     >
@@ -249,7 +247,6 @@ async function handleNotifyStock(product: ProductDto) {
           {{ t('catalog.heroSubtitle') }}
         </p>
 
-        <!-- Promo Code Badges -->
         <div
           v-if="publicDiscounts.length > 0"
           class="pt-2 flex flex-wrap items-center gap-2"
@@ -270,14 +267,12 @@ async function handleNotifyStock(product: ProductDto) {
       </div>
     </section>
 
-    <!-- Smart Search (with Autocomplete & Popular Searches) + Filters -->
     <section
       class="rounded-2xl border border-slate-800 bg-slate-900/70 p-5 space-y-4"
     >
       <div
         class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between"
       >
-        <!-- Category Pills -->
         <div class="flex flex-wrap gap-2">
           <button
             @click="catalogStore.selectCategory('')"
@@ -305,7 +300,6 @@ async function handleNotifyStock(product: ProductDto) {
           </button>
         </div>
 
-        <!-- Search with Autocomplete -->
         <form
           @submit.prevent="onSearchSubmit"
           class="relative flex w-full lg:w-96 gap-2"
@@ -325,7 +319,6 @@ async function handleNotifyStock(product: ProductDto) {
               class="w-full rounded-xl border border-slate-800 bg-slate-950/90 pl-10 pr-4 py-2 text-sm text-white placeholder-slate-500 transition-all duration-200 hover:border-slate-700 focus:border-indigo-500/80 focus:ring-2 focus:ring-indigo-500/20 focus:outline-none"
             />
 
-            <!-- Autocomplete Dropdown -->
             <div
               v-if="showSuggestions && catalogStore.suggestions.length > 0"
               class="absolute left-0 right-0 top-full z-30 mt-1.5 overflow-hidden rounded-xl border border-slate-700 bg-slate-950 shadow-2xl"
@@ -374,11 +367,9 @@ async function handleNotifyStock(product: ProductDto) {
         </form>
       </div>
 
-      <!-- Price Range, In-Stock & Sort Controls (Custom Glassmorphic Toolbar) -->
       <div
         class="flex flex-wrap items-center gap-3 border-t border-slate-800/80 pt-4 text-xs"
       >
-        <!-- Unified Price Range Pill -->
         <div
           class="group inline-flex items-center rounded-xl border border-slate-800 bg-slate-950/90 px-2.5 py-1.5 shadow-inner shadow-black/20 transition-all duration-200 hover:border-slate-700 focus-within:border-indigo-500/70 focus-within:ring-2 focus-within:ring-indigo-500/20"
         >
@@ -427,7 +418,6 @@ async function handleNotifyStock(product: ProductDto) {
           </button>
         </div>
 
-        <!-- Custom Tactile Toggle Switch -->
         <button
           type="button"
           role="switch"
@@ -459,7 +449,6 @@ async function handleNotifyStock(product: ProductDto) {
           <span>{{ t('catalog.inStockOnly') }}</span>
         </button>
 
-        <!-- Custom Floating Glassmorphic Sort Dropdown -->
         <div ref="sortDropdownRef" class="relative">
           <button
             type="button"
@@ -537,7 +526,6 @@ async function handleNotifyStock(product: ProductDto) {
         </button>
       </div>
 
-      <!-- Popular Searches -->
       <div
         v-if="catalogStore.popularSearches.length > 0"
         class="flex flex-wrap items-center gap-2 border-t border-slate-800/80 pt-3"
@@ -557,7 +545,6 @@ async function handleNotifyStock(product: ProductDto) {
       </div>
     </section>
 
-    <!-- Product Grid -->
     <section>
       <div
         v-if="catalogStore.loading"
@@ -683,7 +670,6 @@ async function handleNotifyStock(product: ProductDto) {
       </div>
     </section>
 
-    <!-- Recently Viewed -->
     <section
       v-if="catalogStore.recentlyViewed.length > 0"
       class="rounded-2xl border border-slate-800 bg-slate-900/50 p-6 space-y-4"

@@ -208,7 +208,7 @@ export class AuthGatewayController {
           );
         }
       } catch {
-        // Ignore malformed token on logout
+        // ignore
       }
     }
 
@@ -236,10 +236,6 @@ export class AuthGatewayController {
       ),
     );
   }
-
-  // ==========================================
-  // Active Sessions Management
-  // ==========================================
 
   @ApiBearerAuth()
   @Get('sessions')
@@ -313,10 +309,6 @@ export class AuthGatewayController {
     };
   }
 
-  // ==========================================
-  // 2FA (TOTP — Google Authenticator)
-  // ==========================================
-
   @ApiBearerAuth()
   @Post('2fa/setup')
   @ApiOperation({
@@ -365,10 +357,6 @@ export class AuthGatewayController {
       ),
     );
   }
-
-  // ==========================================
-  // Google OAuth 2.0 (Authorization Code Flow)
-  // ==========================================
 
   @Public()
   @Get('google')

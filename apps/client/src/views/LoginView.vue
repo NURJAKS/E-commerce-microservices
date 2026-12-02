@@ -78,7 +78,6 @@ async function handleLogin() {
         </p>
       </div>
 
-      <!-- Google Sign-In Button -->
       <a
         href="/api/auth/google"
         data-testid="google-oauth-btn"

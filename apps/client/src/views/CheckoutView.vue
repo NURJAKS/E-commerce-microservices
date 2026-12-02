@@ -46,7 +46,7 @@ async function fetchOrderState() {
         );
         payment.value = payRes.data;
       } catch {
-        // Ignore if payment record not yet available
+        // ignore
       }
     }
     if (data.status !== 'PENDING' && data.status !== 'REFUNDING' && pollTimer) {
@@ -116,7 +116,6 @@ onMounted(async () => {
     }
   });
 
-  // Poll every 600ms while PENDING or REFUNDING in case the fast Saga finished during route transition
   if (
     order.value?.status === 'PENDING' ||
     order.value?.status === 'REFUNDING'
@@ -159,7 +158,6 @@ function formatOrderDate(iso: string) {
   </div>
 
   <div v-else-if="order" class="max-w-3xl mx-auto space-y-6">
-    <!-- Order Header Card -->
     <div
       class="rounded-2xl border border-slate-800 bg-slate-900/80 p-6 sm:p-8 space-y-6"
     >
@@ -196,7 +194,6 @@ function formatOrderDate(iso: string) {
         </span>
       </div>
 
-      <!-- Order Progress Steps -->
       <div class="space-y-3">
         <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">
           {{ t('order.progressTitle') }}
@@ -308,7 +305,6 @@ function formatOrderDate(iso: string) {
         </div>
       </div>
 
-      <!-- Order Line Items -->
       <div class="space-y-3 border-t border-slate-800 pt-6">
         <h3 class="text-sm font-bold text-white">{{ t('order.itemsTitle') }}</h3>
         <div
@@ -348,7 +344,6 @@ function formatOrderDate(iso: string) {
           </span>
         </div>
 
-        <!-- PDF Receipt Download -->
         <div
           v-if="
             order.status === 'PAID' ||
@@ -384,7 +379,6 @@ function formatOrderDate(iso: string) {
         </p>
       </div>
 
-      <!-- Stripe Checkout Redirect Card -->
       <div
         v-if="order.status === 'PENDING' && payment?.checkoutUrl"
         class="rounded-xl border border-indigo-500/40 bg-indigo-950/30 p-5 space-y-3"
@@ -408,7 +402,6 @@ function formatOrderDate(iso: string) {
         </div>
       </div>
 
-      <!-- Refund Controls -->
       <div
         v-if="order.status === 'PAID'"
         class="rounded-xl border border-violet-500/30 bg-violet-950/20 p-5 space-y-3"

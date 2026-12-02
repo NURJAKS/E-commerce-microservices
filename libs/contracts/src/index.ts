@@ -15,10 +15,6 @@ import {
 import { Transform, Type } from 'class-transformer';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
-// ==========================================
-// Domain Enums
-// ==========================================
-
 export enum UserRole {
   CUSTOMER = 'CUSTOMER',
   ADMIN = 'ADMIN',
@@ -39,10 +35,6 @@ export enum PaymentStatus {
   FAILED = 'FAILED',
   REFUNDED = 'REFUNDED',
 }
-
-// ==========================================
-// Microservice Injection Tokens & Patterns
-// ==========================================
 
 export const SERVICES = {
   AUTH: 'AUTH_SERVICE',
@@ -108,10 +100,6 @@ export const PAYMENT_PATTERNS = {
   GET_ORDER_PAYMENT: 'payment.get.byOrder',
   HANDLE_STRIPE_WEBHOOK: 'payment.webhook.stripe',
 } as const;
-
-// ==========================================
-// Auth DTOs & Interfaces
-// ==========================================
 
 export class RegisterDto {
   @ApiProperty({ example: 'customer@example.com' })
@@ -212,10 +200,6 @@ export interface AuthTokensResponse {
   accessToken: string;
   refreshToken: string;
 }
-
-// ==========================================
-// Catalog DTOs & Interfaces
-// ==========================================
 
 export class CreateCategoryDto {
   @ApiProperty({ example: 'Electronics' })
@@ -642,10 +626,6 @@ export interface StockCheckResponse {
   quotedItems?: StockCheckQuotedItem[];
 }
 
-// ==========================================
-// Cart & Order DTOs & Interfaces
-// ==========================================
-
 export class AddCartItemDto {
   @ApiProperty({ example: 'uuid-of-product' })
   @IsString()
@@ -764,10 +744,6 @@ export interface PaymentDto {
   refundedAt?: string | null;
   createdAt: string;
 }
-
-// ==========================================
-// Choreography Saga Event Payloads (RabbitMQ)
-// ==========================================
 
 export interface UserRegisteredEvent {
   userId: string;

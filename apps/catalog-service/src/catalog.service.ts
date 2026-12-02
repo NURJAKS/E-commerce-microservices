@@ -136,7 +136,7 @@ export class CatalogService implements OnModuleInit, OnModuleDestroy {
     try {
       await this.redis.quit();
     } catch {
-      // Shutdown best-effort cleanup
+      // ignore
     }
   }
 
@@ -276,7 +276,7 @@ export class CatalogService implements OnModuleInit, OnModuleDestroy {
         return JSON.parse(cached);
       }
     } catch {
-      // Graceful degradation: serve directly from PostgreSQL if Redis is unreachable
+      // ignore
     }
 
     const categories = await this.prisma.category.findMany({
@@ -298,7 +298,7 @@ export class CatalogService implements OnModuleInit, OnModuleDestroy {
         this.getCacheTtlWithJitter(),
       );
     } catch {
-      // Non-fatal cache warm failure
+      // ignore
     }
 
     return result;
@@ -385,7 +385,7 @@ export class CatalogService implements OnModuleInit, OnModuleDestroy {
         return JSON.parse(cached);
       }
     } catch {
-      // Graceful degradation to DB
+      // ignore
     }
 
     let response: PaginatedProductsResponse;
@@ -454,7 +454,7 @@ export class CatalogService implements OnModuleInit, OnModuleDestroy {
         this.getCacheTtlWithJitter(),
       );
     } catch {
-      // Non-fatal cache warm failure
+      // ignore
     }
 
     return response;
@@ -648,7 +648,7 @@ export class CatalogService implements OnModuleInit, OnModuleDestroy {
     try {
       await this.redis.zincrby(POPULAR_SEARCHES_KEY, 1, normalized);
     } catch {
-      // Non-fatal analytics write failure
+      // ignore
     }
   }
 
@@ -744,7 +744,7 @@ export class CatalogService implements OnModuleInit, OnModuleDestroy {
         return JSON.parse(cached);
       }
     } catch {
-      // Graceful degradation to DB
+      // ignore
     }
 
     const product = await this.prisma.product.findUnique({
@@ -764,7 +764,7 @@ export class CatalogService implements OnModuleInit, OnModuleDestroy {
         this.getCacheTtlWithJitter(),
       );
     } catch {
-      // Non-fatal cache warm failure
+      // ignore
     }
 
     return dto;
@@ -851,11 +851,6 @@ export class CatalogService implements OnModuleInit, OnModuleDestroy {
     return { deleted: true };
   }
 
-  /**
-   * Event-Driven Local Projection (no cross-DB joins):
-   * On `payment.succeeded`, records `(userId, productId)` in `VerifiedPurchase` inside `catalog_db`
-   * so only genuine buyers can submit Verified Purchase reviews.
-   */
   async handlePaymentSucceeded(
     event: PaymentSucceededEvent,
     traceId?: string,
@@ -1098,10 +1093,6 @@ export class CatalogService implements OnModuleInit, OnModuleDestroy {
     return { subscribed: Boolean(existing) };
   }
 
-  /**
-   * Detects pending Back-in-Stock subscribers when a product transitions `stock: 0 -> >0`,
-   * marks them notified, and emits `catalog.product.restocked` to RabbitMQ for batched fan-out.
-   */
   async emitRestockedAlerts(
     productIds: string[],
     traceId?: string,
@@ -1354,8 +1345,6 @@ export class CatalogService implements OnModuleInit, OnModuleDestroy {
     );
 
     try {
-      // Inbox Pattern (ProcessedEvent PK) + Optimistic Locking (CAS on `version`) + Serializable isolation
-      // guarantees Exactly-Once stock reservation and prevents overselling under concurrent checkouts.
       await this.prisma.$transaction(
         async (tx) => {
           await tx.processedEvent.create({
@@ -1404,7 +1393,6 @@ export class CatalogService implements OnModuleInit, OnModuleDestroy {
             });
           }
 
-          // Atomically enforce and record promo code redemption inside the same Serializable transaction
           if (event.discountCode && tx.discount) {
             const normalizedCode = event.discountCode.trim().toUpperCase();
             const discount = await tx.discount.findUnique({
@@ -1635,7 +1623,6 @@ export class CatalogService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
-  // Saga Compensating Transaction: restore reserved inventory if downstream payment fails
   async compensateStock(items: SagaOrderItem[]): Promise<void> {
     await this.prisma.$transaction(async (tx) => {
       for (const item of items) {

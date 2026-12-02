@@ -29,7 +29,6 @@ async function handleLogout() {
 
 <template>
   <div class="min-h-screen flex flex-col bg-slate-950 text-slate-100">
-    <!-- Top Navigation Bar -->
     <header
       class="sticky top-0 z-40 border-b border-slate-800/80 bg-slate-950/85 backdrop-blur-md"
     >
@@ -70,7 +69,6 @@ async function handleLogout() {
         </div>
 
         <div class="flex items-center gap-3">
-          <!-- Language Switcher (EN / RU) -->
           <div
             role="group"
             aria-label="Language"
@@ -156,12 +154,10 @@ async function handleLogout() {
       </div>
     </header>
 
-    <!-- Main Content -->
     <main class="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 lg:px-8">
       <router-view />
     </main>
 
-    <!-- Slide-Over Cart Drawer & Real-Time Toast Notifications -->
     <CartDrawer />
     <ToastContainer />
   </div>

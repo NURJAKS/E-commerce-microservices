@@ -154,7 +154,6 @@ export class NotificationService implements OnModuleInit {
       updatedAt: event.paidAt,
     });
 
-    // Asynchronously generate PDF invoice, store in private MinIO bucket, attach to email, and notify order-service
     let pdfAttachment:
       | { filename: string; content: Buffer; contentType: string }
       | undefined;
@@ -274,10 +273,6 @@ export class NotificationService implements OnModuleInit {
     );
   }
 
-  /**
-   * Fans out Back-in-Stock alerts asynchronously in batches of 10 via Mailpit SMTP
-   * and pushes real-time WebSocket toasts to signed-in subscribers.
-   */
   async handleProductRestocked(event: ProductRestockedEvent): Promise<void> {
     const subscribers = event.subscribers || [];
     if (subscribers.length === 0) return;

@@ -24,7 +24,6 @@ export class JwtAuthGuard implements CanActivate {
     const request = context.switchToHttp().getRequest();
     const url: string = request.url || '';
 
-    // Always allow healthcheck endpoint
     if (url.startsWith('/api/health')) {
       return true;
     }
@@ -55,7 +54,7 @@ export class JwtAuthGuard implements CanActivate {
             } as CurrentUserPayload;
           }
         } catch {
-          // Ignore invalid token on public endpoints
+          // ignore
         }
       }
       return true;
@@ -74,7 +73,6 @@ export class JwtAuthGuard implements CanActivate {
       throw new UnauthorizedException('Invalid or expired access token');
     }
 
-    // Check Redis JWT Blacklist (jwt_blacklist:<jti>)
     if (
       payload.jti &&
       (await this.securityRedis.isAccessTokenBlacklisted(payload.jti))

@@ -13,7 +13,6 @@ const USER_STORAGE_KEY = 'shop_user_profile';
 
 export const useAuthStore = defineStore('auth', () => {
   const user = ref<UserDto | null>(null);
-  // Access token is kept strictly in memory (Pinia); Refresh token lives in an HttpOnly SameSite=Strict cookie
   const accessToken = ref<string | null>(null);
   const loading = ref(false);
 
@@ -23,7 +22,7 @@ export const useAuthStore = defineStore('auth', () => {
       try {
         user.value = JSON.parse(cachedUser);
       } catch {
-        // Ignore parse error
+        // ignore
       }
     }
   }
@@ -119,7 +118,6 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   async function refreshToken(): Promise<string | null> {
-    // HttpOnly cookie `refresh_token` is automatically sent via withCredentials: true
     const { data } = await http.post<AuthTokensResponse>('/auth/refresh', {});
     setAuthSession(data);
     return data.accessToken;
@@ -129,7 +127,7 @@ export const useAuthStore = defineStore('auth', () => {
     try {
       await http.post('/auth/logout', {});
     } catch {
-      // Ignore network errors during logout
+      // ignore
     } finally {
       clearSession();
     }

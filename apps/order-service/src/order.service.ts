@@ -155,7 +155,6 @@ export class OrderService implements OnModuleInit {
       );
     }
 
-    // Security: always price orders from authoritative catalog_db quotes, never trusting client-supplied cart prices
     const quotedMap = new Map(
       (stockCheck.quotedItems || []).map((q) => [q.productId, q]),
     );
@@ -209,7 +208,6 @@ export class OrderService implements OnModuleInit {
       fixedAmount,
     });
 
-    // Transactional Outbox: persist Order and Outbox event in one ACID transaction to eliminate Dual-Write loss if RabbitMQ drops
     const order = await this.prisma.$transaction(async (tx) => {
       const createdOrder = await tx.order.create({
         data: {
@@ -259,17 +257,11 @@ export class OrderService implements OnModuleInit {
 
     await this.cartService.clearCart(userId);
 
-    // Eager relay avoids the 1.5s polling delay on happy path; @Interval remains the At-Least-Once fallback
     await this.processOutboxBatch();
 
     return this.toOrderDto(order);
   }
 
-  /**
-   * Relays unpublished Outbox rows to RabbitMQ (At-Least-Once Delivery).
-   * Uses PostgreSQL `FOR UPDATE SKIP LOCKED` inside a transaction so multiple
-   * horizontal `order-service` replicas never claim or relay the same Outbox row concurrently.
-   */
   @Interval(1500)
   async processOutboxBatch(): Promise<number> {
     if (this.isProcessingOutbox) return 0;
@@ -360,10 +352,6 @@ export class OrderService implements OnModuleInit {
     return this.toOrderDto(order);
   }
 
-  /**
-   * Initiates the Refund Choreography Saga using the Transactional Outbox Pattern:
-   * atomically transitions PAID -> REFUNDING and persists `order.refund_requested` in Outbox.
-   */
   async requestRefund(
     orderId: string,
     userId: string,
@@ -438,17 +426,11 @@ export class OrderService implements OnModuleInit {
       });
     });
 
-    // Eagerly relay the refund request to RabbitMQ without waiting for the 1.5s interval
     await this.processOutboxBatch();
 
     return this.toOrderDto({ ...order, status: 'REFUNDING' });
   }
 
-  /**
-   * IDOR-protected PDF Invoice download:
-   * Verifies that the authenticated user owns the order (or is ADMIN), ensures the order is paid,
-   * and returns a 60-second Presigned GET URL to the private MinIO invoices bucket.
-   */
   async getInvoiceDownloadUrl(
     orderId: string,
     userId: string,

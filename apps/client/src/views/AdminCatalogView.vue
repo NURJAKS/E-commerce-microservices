@@ -11,7 +11,6 @@ const toastStore = useToastStore();
 
 const activeTab = ref<'products' | 'discounts'>('products');
 
-// Product Create/Edit form state
 const editingProductId = ref<string | null>(null);
 const title = ref('');
 const description = ref('');
@@ -24,7 +23,6 @@ const imagePreviewUrl = ref('');
 const uploadStage = ref<'idle' | 'signing' | 'uploading' | 'done'>('idle');
 const isDragging = ref(false);
 
-// Discount Create form state
 const promoCode = ref('');
 const promoPercentage = ref(15);
 const promoFixedAmount = ref(0);
@@ -306,7 +304,6 @@ function formatDate(iso: string) {
 
 <template>
   <div class="max-w-6xl mx-auto space-y-6">
-    <!-- Header & Tab Switcher -->
     <div
       class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between rounded-2xl border border-slate-800 bg-slate-900/80 p-6"
     >
@@ -345,12 +342,10 @@ function formatDate(iso: string) {
       </div>
     </div>
 
-    <!-- TAB 1: PRODUCTS & INVENTORY -->
     <div
       v-if="activeTab === 'products'"
       class="grid grid-cols-1 gap-6 lg:grid-cols-12"
     >
-      <!-- Left: Create / Edit Form -->
       <div
         class="lg:col-span-5 rounded-2xl border border-slate-800 bg-slate-900/80 p-6 space-y-5"
       >
@@ -441,7 +436,6 @@ function formatDate(iso: string) {
             </select>
           </div>
 
-          <!-- Drag-and-Drop Direct-to-MinIO Presigned Uploader -->
           <div>
             <label class="block text-xs font-medium text-slate-300 mb-1">
               {{ t('admin.productImage') }}
@@ -512,7 +506,6 @@ function formatDate(iso: string) {
         </form>
       </div>
 
-      <!-- Right: Live Inventory Table -->
       <div
         class="lg:col-span-7 rounded-2xl border border-slate-800 bg-slate-900/80 p-6 space-y-4"
       >
@@ -580,7 +573,6 @@ function formatDate(iso: string) {
       </div>
     </div>
 
-    <!-- TAB 2: PROMO CODES -->
     <div v-else class="grid grid-cols-1 gap-6 lg:grid-cols-12">
       <div
         class="lg:col-span-5 rounded-2xl border border-slate-800 bg-slate-900/80 p-6 space-y-4"

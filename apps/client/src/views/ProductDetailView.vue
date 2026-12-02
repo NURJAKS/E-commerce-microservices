@@ -147,11 +147,9 @@ async function handleSubmitReview() {
   </div>
 
   <div v-else-if="product" class="space-y-8">
-    <!-- Main Product Card -->
     <div
       class="grid grid-cols-1 gap-8 lg:grid-cols-2 rounded-2xl border border-slate-800 bg-slate-900/60 p-8"
     >
-      <!-- Image Gallery (MinIO S3 / Product Media) -->
       <div class="space-y-4">
         <div
           class="aspect-[16/11] overflow-hidden rounded-xl bg-slate-950 border border-slate-800"
@@ -182,7 +180,6 @@ async function handleSubmitReview() {
         </div>
       </div>
 
-      <!-- Product Info -->
       <div class="flex flex-col justify-between space-y-6">
         <div class="space-y-4">
           <router-link
@@ -289,7 +286,6 @@ async function handleSubmitReview() {
       </div>
     </div>
 
-    <!-- Verified Purchase Reviews Section -->
     <section
       v-if="reviewsData"
       class="rounded-2xl border border-slate-800 bg-slate-900/60 p-8 space-y-6"
@@ -320,7 +316,6 @@ async function handleSubmitReview() {
         </div>
       </div>
 
-      <!-- Review Submission Form -->
       <div
         v-if="reviewsData.canReview"
         class="rounded-xl border border-emerald-500/30 bg-emerald-950/20 p-5 space-y-4"
@@ -385,7 +380,6 @@ async function handleSubmitReview() {
         }}
       </div>
 
-      <!-- Reviews List -->
       <div
         v-if="reviewsData.items.length === 0"
         class="py-6 text-center text-sm text-slate-500"

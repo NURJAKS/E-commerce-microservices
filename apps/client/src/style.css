@@ -10,7 +10,6 @@ body {
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 }
 
-/* Remove clunky browser-default number spinners for crisp custom numeric inputs */
 input[type='number']::-webkit-inner-spin-button,
 input[type='number']::-webkit-outer-spin-button {
   -webkit-appearance: none;
@@ -22,7 +21,6 @@ input[type='number'] {
   appearance: textfield;
 }
 
-/* Smooth glass popover transitions */
 .popover-enter-active,
 .popover-leave-active {
   transition: opacity 0.16s cubic-bezier(0.16, 1, 0.3, 1),

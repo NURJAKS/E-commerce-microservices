@@ -50,7 +50,6 @@ export class MinioService implements OnModuleInit {
       secretAccessKey: process.env.MINIO_SECRET_KEY || 'minioadmin',
     };
 
-    // Internal client for container-to-container MinIO administration (e.g. http://minio:9000)
     this.s3Client = new S3Client({
       endpoint,
       region: 'us-east-1',
@@ -58,7 +57,6 @@ export class MinioService implements OnModuleInit {
       credentials,
     });
 
-    // Public-endpoint client for SigV4 presigned URLs so the signed `Host` matches browser direct PUT requests
     this.presignClient = new S3Client({
       endpoint: this.publicUrl,
       region: 'us-east-1',
@@ -77,10 +75,6 @@ export class MinioService implements OnModuleInit {
     }
   }
 
-  /**
-   * Generates a short-lived (60s) Presigned PUT URL with strict MIME-type and Content-Length enforcement.
-   * Clients upload bytes directly to MinIO, bypassing API Gateway memory and network bandwidth.
-   */
   async createPresignedUploadUrl(
     dto: PresignUploadDto,
   ): Promise<PresignedUploadResponse> {

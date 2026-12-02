@@ -7,11 +7,11 @@ import {
   NotFoundException,
   OnModuleInit,
   UnauthorizedException,
-} from '@nestjs/common';
-import { JwtService } from '@nestjs/jwt';
-import * as argon2 from 'argon2';
-import * as crypto from 'crypto';
-import * as QRCode from 'qrcode';
+} from "@nestjs/common";
+import { JwtService } from "@nestjs/jwt";
+import * as argon2 from "argon2";
+import * as crypto from "crypto";
+import * as QRCode from "qrcode";
 import {
   AuthTokensResponse,
   JwtPayload,
@@ -24,9 +24,9 @@ import {
   UserDto,
   UserRegisteredEvent,
   UserRole,
-} from '@shop/contracts';
-import { RabbitMQService, ROUTING_KEYS } from '@shop/rmq';
-import { PrismaService } from './prisma.service';
+} from "@shop/contracts";
+import { RabbitMQService, ROUTING_KEYS } from "@shop/rmq";
+import { PrismaService } from "./prisma.service";
 import {
   buildOtpAuthUri,
   decryptTotpSecret,
@@ -34,7 +34,7 @@ import {
   generateBase32Secret,
   parseDeviceName,
   verifyTotpToken,
-} from './totp.util';
+} from "./totp.util";
 
 @Injectable()
 export class AuthService implements OnModuleInit {
@@ -61,17 +61,15 @@ export class AuthService implements OnModuleInit {
 
   private async seedDefaultAdmin(): Promise<void> {
     if (
-      process.env.NODE_ENV === 'production' &&
-      process.env.SEED_DEFAULT_ADMIN !== 'true'
+      process.env.NODE_ENV === "production" &&
+      process.env.SEED_DEFAULT_ADMIN !== "true"
     ) {
       return;
     }
-    const adminEmail = (
-      process.env.DEFAULT_ADMIN_EMAIL || 'admin@shop.local'
-    )
+    const adminEmail = (process.env.DEFAULT_ADMIN_EMAIL || "admin@shop.local")
       .trim()
       .toLowerCase();
-    const adminPassword = process.env.DEFAULT_ADMIN_PASSWORD || 'AdminPass123!';
+    const adminPassword = process.env.DEFAULT_ADMIN_PASSWORD || "AdminPass123!";
     const existing = await this.prisma.user.findUnique({
       where: { email: adminEmail },
     });
@@ -81,7 +79,7 @@ export class AuthService implements OnModuleInit {
         data: {
           email: adminEmail,
           passwordHash,
-          role: 'ADMIN',
+          role: "ADMIN",
         },
       });
       this.logger.log(`Seeded default admin account: ${adminEmail}`);
@@ -106,7 +104,7 @@ export class AuthService implements OnModuleInit {
   }
 
   hashRefreshToken(rawToken: string): string {
-    return crypto.createHash('sha256').update(rawToken).digest('hex');
+    return crypto.createHash("sha256").update(rawToken).digest("hex");
   }
 
   async register(
@@ -118,11 +116,11 @@ export class AuthService implements OnModuleInit {
       where: { email: normalizedEmail },
     });
     if (existing) {
-      throw new ConflictException('User with this email already exists');
+      throw new ConflictException("User with this email already exists");
     }
 
     const passwordHash = await this.hashPassword(dto.password);
-    // Security: public registration ALWAYS assigns CUSTOMER role, never trusting client-supplied privileges
+
     const role = UserRole.CUSTOMER;
 
     const user = await this.prisma.user.create({
@@ -130,7 +128,7 @@ export class AuthService implements OnModuleInit {
         email: normalizedEmail,
         passwordHash,
         role,
-        authProvider: 'LOCAL',
+        authProvider: "LOCAL",
       },
     });
 
@@ -164,22 +162,21 @@ export class AuthService implements OnModuleInit {
       where: { email: normalizedEmail },
     });
     if (!user || !user.passwordHash) {
-      throw new UnauthorizedException('Invalid email or password');
+      throw new UnauthorizedException("Invalid email or password");
     }
 
     const valid = await this.verifyPassword(dto.password, user.passwordHash);
     if (!valid) {
-      throw new UnauthorizedException('Invalid email or password');
+      throw new UnauthorizedException("Invalid email or password");
     }
 
-    // Enforce optional 2FA (TOTP via Google Authenticator)
     if (user.totpEnabled && user.totpSecret) {
       if (!dto.totpCode) {
-        throw new UnauthorizedException('2FA_REQUIRED');
+        throw new UnauthorizedException("2FA_REQUIRED");
       }
       const plainSecret = decryptTotpSecret(user.totpSecret);
       if (!verifyTotpToken(plainSecret, dto.totpCode)) {
-        throw new UnauthorizedException('Invalid 2FA authenticator code');
+        throw new UnauthorizedException("Invalid 2FA authenticator code");
       }
     }
 
@@ -196,10 +193,6 @@ export class AuthService implements OnModuleInit {
     };
   }
 
-  /**
-   * Google OAuth 2.0 Sign-In / Sign-Up:
-   * Links an existing email account or creates a new passwordless Google account.
-   */
   async loginWithGoogle(
     profile: {
       googleId: string;
@@ -223,8 +216,8 @@ export class AuthService implements OnModuleInit {
         data: {
           email: normalizedEmail,
           passwordHash: null,
-          role: 'CUSTOMER',
-          authProvider: 'GOOGLE',
+          role: "CUSTOMER",
+          authProvider: "GOOGLE",
           googleId: profile.googleId,
           avatarUrl: profile.avatarUrl || null,
         },
@@ -235,7 +228,7 @@ export class AuthService implements OnModuleInit {
         data: {
           googleId: profile.googleId,
           avatarUrl: profile.avatarUrl || user.avatarUrl,
-          authProvider: user.passwordHash ? 'HYBRID' : 'GOOGLE',
+          authProvider: user.passwordHash ? "HYBRID" : "GOOGLE",
         },
       });
     }
@@ -263,11 +256,6 @@ export class AuthService implements OnModuleInit {
     };
   }
 
-  /**
-   * Refresh Token Rotation with Reuse Detection:
-   * Every refresh rotates within the same `familyId`. If a previously revoked token is replayed,
-   * the entire token family is immediately revoked and all active `jti`s are returned for Redis blacklisting.
-   */
   async refreshTokens(
     dto: RefreshTokenDto,
     meta?: SessionMetadata,
@@ -279,10 +267,9 @@ export class AuthService implements OnModuleInit {
     });
 
     if (!storedToken) {
-      throw new UnauthorizedException('Invalid or revoked refresh token');
+      throw new UnauthorizedException("Invalid or revoked refresh token");
     }
 
-    // Reuse Detection: replaying an already-rotated token indicates token theft
     if (storedToken.revoked) {
       const revokedJtis: string[] = [];
       if (storedToken.familyId) {
@@ -305,7 +292,7 @@ export class AuthService implements OnModuleInit {
       }
 
       throw new UnauthorizedException({
-        message: 'Refresh token reuse detected — session family revoked',
+        message: "Refresh token reuse detected — session family revoked",
         reuseDetected: true,
         revokedJtis,
       });
@@ -316,10 +303,9 @@ export class AuthService implements OnModuleInit {
         where: { id: storedToken.id },
         data: { revoked: true },
       });
-      throw new UnauthorizedException('Refresh token has expired');
+      throw new UnauthorizedException("Refresh token has expired");
     }
 
-    // Rotate Refresh Token within the same session family
     await this.prisma.refreshToken.update({
       where: { id: storedToken.id },
       data: { revoked: true },
@@ -366,7 +352,7 @@ export class AuthService implements OnModuleInit {
         revoked: false,
         expiresAt: { gt: new Date() },
       },
-      orderBy: { lastUsedAt: 'desc' },
+      orderBy: { lastUsedAt: "desc" },
     });
 
     return rows.map((row) => ({
@@ -390,10 +376,10 @@ export class AuthService implements OnModuleInit {
       where: { id: sessionId },
     });
     if (!session) {
-      throw new NotFoundException('Session not found');
+      throw new NotFoundException("Session not found");
     }
     if (session.userId !== userId) {
-      throw new ForbiddenException('You can only revoke your own sessions');
+      throw new ForbiddenException("You can only revoke your own sessions");
     }
 
     const revokedJtis: string[] = [];
@@ -422,7 +408,11 @@ export class AuthService implements OnModuleInit {
 
   async revokeAllSessions(
     userId: string,
-  ): Promise<{ success: boolean; revokedCount: number; revokedJtis: string[] }> {
+  ): Promise<{
+    success: boolean;
+    revokedCount: number;
+    revokedJtis: string[];
+  }> {
     const active = await this.prisma.refreshToken.findMany({
       where: { userId, revoked: false },
       select: { lastAccessJti: true },
@@ -450,11 +440,11 @@ export class AuthService implements OnModuleInit {
   async setupTwoFactor(userId: string): Promise<TotpSetupResponse> {
     const user = await this.prisma.user.findUnique({ where: { id: userId } });
     if (!user) {
-      throw new NotFoundException('User not found');
+      throw new NotFoundException("User not found");
     }
 
     const secret = generateBase32Secret();
-    const otpauthUrl = buildOtpAuthUri(user.email, secret, 'NovaShop');
+    const otpauthUrl = buildOtpAuthUri(user.email, secret, "NovaShop");
     const qrCodeDataUrl = await QRCode.toDataURL(otpauthUrl);
 
     await this.prisma.user.update({
@@ -476,13 +466,13 @@ export class AuthService implements OnModuleInit {
     const user = await this.prisma.user.findUnique({ where: { id: userId } });
     if (!user || !user.totpSecret) {
       throw new BadRequestException(
-        '2FA setup has not been initialized. Call /auth/2fa/setup first.',
+        "2FA setup has not been initialized. Call /auth/2fa/setup first.",
       );
     }
 
     const plainSecret = decryptTotpSecret(user.totpSecret);
     if (!verifyTotpToken(plainSecret, code)) {
-      throw new BadRequestException('Invalid 6-digit authenticator code');
+      throw new BadRequestException("Invalid 6-digit authenticator code");
     }
 
     await this.prisma.user.update({
@@ -499,12 +489,12 @@ export class AuthService implements OnModuleInit {
   ): Promise<{ totpEnabled: boolean }> {
     const user = await this.prisma.user.findUnique({ where: { id: userId } });
     if (!user || !user.totpEnabled || !user.totpSecret) {
-      throw new BadRequestException('2FA is not currently enabled');
+      throw new BadRequestException("2FA is not currently enabled");
     }
 
     const plainSecret = decryptTotpSecret(user.totpSecret);
     if (!verifyTotpToken(plainSecret, code)) {
-      throw new BadRequestException('Invalid 6-digit authenticator code');
+      throw new BadRequestException("Invalid 6-digit authenticator code");
     }
 
     await this.prisma.user.update({
@@ -520,7 +510,7 @@ export class AuthService implements OnModuleInit {
       where: { id: userId },
     });
     if (!user) {
-      throw new NotFoundException('User not found');
+      throw new NotFoundException("User not found");
     }
     return this.toUserDto(user);
   }
@@ -543,7 +533,7 @@ export class AuthService implements OnModuleInit {
       jti,
     };
     const accessToken = await this.jwtService.signAsync(payload);
-    const rawRefreshToken = crypto.randomBytes(48).toString('hex');
+    const rawRefreshToken = crypto.randomBytes(48).toString("hex");
     const tokenHash = this.hashRefreshToken(rawRefreshToken);
     const familyId = options?.familyId || crypto.randomUUID();
 
@@ -585,7 +575,7 @@ export class AuthService implements OnModuleInit {
       id: user.id,
       email: user.email,
       role: user.role as UserRole,
-      authProvider: user.authProvider || 'LOCAL',
+      authProvider: user.authProvider || "LOCAL",
       avatarUrl: user.avatarUrl ?? null,
       totpEnabled: Boolean(user.totpEnabled),
       createdAt: user.createdAt.toISOString(),

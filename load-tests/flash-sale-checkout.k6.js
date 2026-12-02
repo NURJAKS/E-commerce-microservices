@@ -1,15 +1,3 @@
-/**
- * k6 Flash-Sale Concurrency Test (10 Simultaneous Buyers vs. Last 1 Item in Stock)
- *
- * Proves end-to-end under real HTTP + API Gateway + Order Service (Outbox) + RabbitMQ +
- * Catalog Service (PostgreSQL Serializable + Optimistic Locking CAS) + Payment Service:
- *   1. Exactly 1 buyer wins (`PAID`), 9 buyers are rejected (`400`) or Saga-compensated (`CANCELLED`).
- *   2. Final product stock is strictly `0` (never negative / zero overselling).
- *   3. Server-side authoritative pricing ignores tampered client cart prices (`$0.01` -> `$499.99`).
- *
- * Usage:
- *   docker run --rm --network host -i grafana/k6 run - < load-tests/flash-sale-checkout.k6.js
- */
 import http from 'k6/http';
 import { check, sleep } from 'k6';
 import { Counter, Trend } from 'k6/metrics';
@@ -46,7 +34,6 @@ export const options = {
 export function setup() {
   const ts = Date.now();
 
-  // 1. Login as seeded ADMIN
   const adminLoginRes = http.post(
     `${BASE_URL}/api/auth/login`,
     JSON.stringify({
@@ -62,7 +49,6 @@ export function setup() {
   }
   const adminToken = adminLoginRes.json('accessToken');
 
-  // 2. Pick an existing category
   const catRes = http.get(`${BASE_URL}/api/catalog/categories`);
   const categories = catRes.json();
   if (!Array.isArray(categories) || categories.length === 0) {
@@ -70,7 +56,6 @@ export function setup() {
   }
   const categoryId = categories[0].id;
 
-  // 3. Create a limited-edition product with stock = 1
   const createProdRes = http.post(
     `${BASE_URL}/api/catalog/products`,
     JSON.stringify({
@@ -95,7 +80,6 @@ export function setup() {
   }
   const product = createProdRes.json();
 
-  // 4. Register 10 distinct buyers and populate each buyer's Redis cart with the last item
   const buyers = [];
   for (let i = 0; i < BUYER_COUNT; i++) {
     const email = `k6-flash-${ts}-${i}@shop.local`;
@@ -120,7 +104,6 @@ export function setup() {
       );
     }
 
-    // Buyer #0 intentionally sends a tampered $0.01 unitPrice to verify server-side price quoting
     const submittedPrice = i === 0 ? 0.01 : AUTHORITATIVE_PRICE;
     const cartRes = http.post(
       `${BASE_URL}/api/cart/items`,
@@ -177,7 +160,6 @@ export default function (data) {
 
   checkoutDuration.add(checkoutRes.timings.duration);
 
-  // Fast-path rejection when pre-check already sees stock === 0
   if (checkoutRes.status === 400) {
     ordersPrecheckRejected.add(1);
     ordersRejectedOrCancelled.add(1);
@@ -197,7 +179,6 @@ export default function (data) {
       o && Number(o.totalAmount) === AUTHORITATIVE_PRICE,
   });
 
-  // Poll order status until Saga reaches terminal state (PAID, CANCELLED, or FAILED)
   let finalStatus = createdOrder.status;
   for (let attempt = 0; attempt < 40; attempt++) {
     if (finalStatus !== 'PENDING') break;
@@ -228,8 +209,6 @@ export default function (data) {
 }
 
 export function teardown(data) {
-  // Verify final stock in catalog_db is strictly 0 (never negative)
-  // Small pause to ensure cache invalidation after reservation has settled
   sleep(0.5);
   const prodRes = http.get(
     `${BASE_URL}/api/catalog/products/${data.product.id}`,
@@ -244,7 +223,6 @@ export function teardown(data) {
     `[Flash-Sale Summary] Product="${data.product.title}" | initialStock=1 | finalStock=${prod ? prod.stock : 'unknown'} | verified=${stockOk}`,
   );
 
-  // Clean up temporary flash-sale test product
   http.del(`${BASE_URL}/api/catalog/products/${data.product.id}`, null, {
     headers: {
       Authorization: `Bearer ${data.adminToken}`,

@@ -76,7 +76,6 @@ export const useCartStore = defineStore('cart', () => {
     cartMutationVersion += 1;
     const toastStore = useToastStore();
 
-    // Optimistic UI update
     const existing = items.value.find((i) => i.productId === product.id);
     if (existing) {
       existing.quantity += quantity;
@@ -112,7 +111,6 @@ export const useCartStore = defineStore('cart', () => {
 
   async function updateQuantity(productId: string, quantity: number) {
     cartMutationVersion += 1;
-    // Optimistic UI update
     if (quantity <= 0) {
       items.value = items.value.filter((i) => i.productId !== productId);
     } else {

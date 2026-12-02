@@ -52,7 +52,7 @@ export class SecurityRedisService implements OnModuleInit, OnModuleDestroy {
     try {
       await this.redis.quit();
     } catch {
-      // Ignore
+      // ignore
     }
   }
 
@@ -64,10 +64,6 @@ export class SecurityRedisService implements OnModuleInit, OnModuleDestroy {
       return false;
     }
   }
-
-  // ==========================================
-  // 1. JWT Blacklisting (jwt_blacklist:<jti>)
-  // ==========================================
 
   async blacklistAccessToken(jti: string, ttlSeconds = 900): Promise<void> {
     if (!jti) return;
@@ -85,10 +81,6 @@ export class SecurityRedisService implements OnModuleInit, OnModuleDestroy {
     return val !== null;
   }
 
-  // ==========================================
-  // 2. API Idempotency (idempotency:<userId>:<key>)
-  // ==========================================
-
   async getIdempotencyRecord(
     userId: string,
     idempotencyKey: string,
@@ -103,10 +95,6 @@ export class SecurityRedisService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
-  /**
-   * Atomically acquires an in-flight idempotency lock using Redis `SET ... EX 60 NX`
-   * (eliminating the TOCTOU GET-then-SET race condition under concurrent identical requests).
-   */
   async acquireIdempotencyLock(
     userId: string,
     idempotencyKey: string,
@@ -131,7 +119,7 @@ export class SecurityRedisService implements OnModuleInit, OnModuleDestroy {
         return false;
       }
     } catch {
-      // Fallback to in-process atomic Map check below
+      // ignore
     }
 
     const now = Date.now();
@@ -181,14 +169,10 @@ export class SecurityRedisService implements OnModuleInit, OnModuleDestroy {
         await this.redis.del(key);
       }
     } catch {
-      // Ignore
+      // ignore
     }
     this.fallbackMemory.delete(key);
   }
-
-  // ==========================================
-  // 3. Rate Limiting / WAF Counter
-  // ==========================================
 
   async incrementRateLimit(
     bucketKey: string,
@@ -204,7 +188,7 @@ export class SecurityRedisService implements OnModuleInit, OnModuleDestroy {
         return count;
       }
     } catch {
-      // Fallback to memory
+      // ignore
     }
 
     const now = Date.now();
@@ -235,7 +219,7 @@ export class SecurityRedisService implements OnModuleInit, OnModuleDestroy {
         await this.redis.set(key, value, 'EX', ttlSeconds);
       }
     } catch {
-      // Fallback memory already updated
+      // ignore
     }
   }
 
@@ -246,7 +230,7 @@ export class SecurityRedisService implements OnModuleInit, OnModuleDestroy {
         if (val !== null) return val;
       }
     } catch {
-      // Fallback to memory
+      // ignore
     }
 
     const mem = this.fallbackMemory.get(key);

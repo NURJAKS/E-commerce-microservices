@@ -121,14 +121,12 @@ describe('CatalogService Real PostgreSQL Integration — Optimistic Locking Conc
     expect(reservedCalls).toHaveLength(1);
     expect(failedCalls).toHaveLength(parallelAttempts - 1);
 
-    // Verify real PostgreSQL state: stock is strictly 0 (never negative) and version incremented exactly once
     const finalProduct = await prisma.product.findUniqueOrThrow({
       where: { id: product.id },
     });
     expect(finalProduct.stock).toBe(0);
     expect(finalProduct.version).toBe(2);
 
-    // Exactly 1 ProcessedEvent row persisted for the winning transaction
     const processedRows = await prisma.processedEvent.findMany({
       where: { eventId: { in: createdEventIds } },
     });
@@ -177,14 +175,12 @@ describe('CatalogService Real PostgreSQL Integration — Optimistic Locking Conc
       createdAt: new Date().toISOString(),
     };
 
-    // Deliver the exact same order.created event TWICE
     await catalogService.handleOrderCreated(orderEvent, 'trace-1', orderEventId);
     await catalogService.handleOrderCreated(orderEvent, 'trace-1', orderEventId);
 
     const afterDeduction = await prisma.product.findUniqueOrThrow({
       where: { id: product.id },
     });
-    // Stock must be deducted ONCE (5 -> 3, NOT 5 -> 1)
     expect(afterDeduction.stock).toBe(3);
     expect(mockRmqService.publish).toHaveBeenCalledTimes(1);
     expect(mockRmqService.publish).toHaveBeenCalledWith(
@@ -193,7 +189,6 @@ describe('CatalogService Real PostgreSQL Integration — Optimistic Locking Conc
       'trace-1',
     );
 
-    // Deliver the exact same payment.failed compensation event TWICE
     const compEventId = `test-inbox-comp-${suffix}`;
     createdEventIds.push(compEventId);
 
@@ -221,10 +216,8 @@ describe('CatalogService Real PostgreSQL Integration — Optimistic Locking Conc
     const afterCompensation = await prisma.product.findUniqueOrThrow({
       where: { id: product.id },
     });
-    // Stock must be restored ONCE (3 -> 5, NOT 3 -> 7)
     expect(afterCompensation.stock).toBe(5);
 
-    // Deliver a payment.refunded event TWICE and verify StockMovement(REFUND_RESTORE) is recorded ONCE
     const refundEventId = `test-inbox-refund-${suffix}`;
     createdEventIds.push(refundEventId);
 
@@ -302,7 +295,6 @@ describe('CatalogService Real PostgreSQL Integration — Optimistic Locking Conc
     });
     createdProductIds.push(kb.id, hp.id);
 
-    // Typo-tolerant search ("keybord" matches "Keyboard" via pg_trgm)
     const fuzzyResult = await catalogService.getProducts({
       search: 'keybord',
       categoryId: category.id,
@@ -313,7 +305,6 @@ describe('CatalogService Real PostgreSQL Integration — Optimistic Locking Conc
     expect(fuzzyResult.items.map((p) => p.id)).toContain(kb.id);
     expect(fuzzyResult.items.map((p) => p.id)).not.toContain(hp.id);
 
-    // Typo-tolerant autocomplete ("headfones" matches "Headphones")
     const suggestions = await catalogService.autocompleteProducts('headfones', 6);
     expect(suggestions.map((s) => s.id)).toContain(hp.id);
   });
@@ -345,7 +336,6 @@ describe('CatalogService Real PostgreSQL Integration — Optimistic Locking Conc
     const buyer2 = crypto.randomUUID();
     const nonBuyer = crypto.randomUUID();
 
-    // Non-buyer cannot review
     await expect(
       catalogService.createProductReview(product.id, nonBuyer, 'nope@shop.local', {
         rating: 1,
@@ -353,7 +343,6 @@ describe('CatalogService Real PostgreSQL Integration — Optimistic Locking Conc
       }),
     ).rejects.toThrow(ForbiddenException);
 
-    // Project payment.succeeded for buyer1 and buyer2
     const evt1 = `test-vp-1-${suffix}`;
     const evt2 = `test-vp-2-${suffix}`;
     createdEventIds.push(evt1, evt2);
@@ -421,7 +410,6 @@ describe('CatalogService Real PostgreSQL Integration — Optimistic Locking Conc
       { rating: 4, comment: 'Very solid product.' },
     );
 
-    // Duplicate review by buyer1 rejected
     await expect(
       catalogService.createProductReview(
         product.id,
@@ -431,7 +419,6 @@ describe('CatalogService Real PostgreSQL Integration — Optimistic Locking Conc
       ),
     ).rejects.toThrow(ConflictException);
 
-    // Denormalized avgRating (4.50) and reviewsCount (2) persisted on Product
     const updatedProduct = await prisma.product.findUniqueOrThrow({
       where: { id: product.id },
     });
@@ -505,7 +492,6 @@ describe('CatalogService Real PostgreSQL Integration — Optimistic Locking Conc
       'trace-restock',
     );
 
-    // Subscription should now be marked notified so it won't fire twice
     const checkAfter = await catalogService.isSubscribedToStockAlert(
       product.id,
       `waiter-${suffix}@shop.local`,

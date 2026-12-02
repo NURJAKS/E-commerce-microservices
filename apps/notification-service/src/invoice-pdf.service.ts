@@ -29,9 +29,6 @@ export class InvoicePdfService {
     });
   }
 
-  /**
-   * Renders a PDF receipt asynchronously in memory using PDFKit.
-   */
   async renderInvoicePdf(event: PaymentSucceededEvent): Promise<Buffer> {
     return new Promise<Buffer>((resolve, reject) => {
       const doc = new PDFDocument({ margin: 50, size: 'A4' });
@@ -122,9 +119,6 @@ export class InvoicePdfService {
     });
   }
 
-  /**
-   * Generates the PDF invoice and uploads it into the PRIVATE MinIO bucket (no public-read policy).
-   */
   async generateAndStoreInvoice(
     event: PaymentSucceededEvent,
   ): Promise<{ key: string; fileName: string; pdfBuffer: Buffer }> {
@@ -163,7 +157,6 @@ export class InvoicePdfService {
     try {
       await this.s3Client.send(new HeadBucketCommand({ Bucket: this.bucket }));
     } catch {
-      // Intentionally NO PutBucketPolicy public-read rule — invoices bucket remains strictly PRIVATE
       await this.s3Client.send(
         new CreateBucketCommand({ Bucket: this.bucket }),
       );

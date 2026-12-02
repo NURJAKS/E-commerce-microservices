@@ -1,18 +1,18 @@
-*🇬🇧 [Read in English](README.md)*
+[English version](README.md)
 
 # Микросервисная архитектура E-Commerce (паттерн Saga)
 
-Событийно-ориентированная (Event-Driven) микросервисная платформа электронной коммерции, построенная на базе Nx, NestJS и Vue 3.
-Проект демонстрирует ключевые паттерны распределённых систем: Choreography Saga, Transactional Outbox и Optimistic Locking.
+Событийно-ориентированная (Event-Driven) микросервисная платформа электронной коммерции на базе Nx, NestJS и Vue 3.
+Реализует паттерны Choreography Saga, Transactional Outbox и Optimistic Locking.
 
-## 🚀 Стек технологий
+## Стек технологий
 
 * **Backend:** NestJS (API Gateway + 5 микросервисов: Auth, Catalog, Order, Payment, Notification)
 * **Frontend:** Vue 3 (Composition API, Pinia, TailwindCSS)
 * **Инфраструктура:** PostgreSQL (изолированная БД на каждый сервис), Redis, RabbitMQ, Nginx, MinIO, Mailpit
 * **DevOps:** Docker & Docker Compose
 
-## 🛠️ Запуск проекта
+## Запуск проекта
 
 1. Клонируйте репозиторий.
 2. Скопируйте шаблон переменных окружения:
@@ -24,18 +24,18 @@
    docker compose up --build -d
    ```
 
-## 📍 Навигация и эндпоинты
+## Навигация и эндпоинты
 
 После запуска контейнеров будут доступны следующие интерфейсы:
 
 - **Витрина магазина (Vue 3):** http://localhost (Администратор по умолчанию: `admin@shop.local` / `AdminPass123!`)
-- **Live Saga Monitor (наблюдаемость в реальном времени):** http://localhost/architecture-monitor
+- **Live Saga Monitor:** http://localhost/architecture-monitor
 - **Swagger-документация API:** http://localhost/api/docs (или http://localhost:3000/api/docs)
 - **Панель RabbitMQ:** http://localhost:15672 (`guest` / `guest`)
 - **Mailpit (перехват SMTP-писем):** http://localhost:8025
 - **Консоль MinIO:** http://localhost:9001 (`minioadmin` / `minioadmin`)
 
-## 💡 Ключевые архитектурные решения
+## Ключевые архитектурные решения
 
 1. **Choreography Saga:** Децентрализованная обработка заказов через Topic Exchange `shop.events` в RabbitMQ.
 2. **Transactional Outbox:** Устранение проблемы двойной записи (Dual-Write) между PostgreSQL и RabbitMQ.

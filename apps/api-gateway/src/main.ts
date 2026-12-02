@@ -18,15 +18,12 @@ async function bootstrap() {
     .split(',')
     .map((o) => o.trim());
 
-  // rawBody: true preserves exact HTTP body bytes needed for Stripe-Signature HMAC verification
   const app = await NestFactory.create(GatewayModule, { rawBody: true });
-  // Trust only the configured reverse proxy hops (1 = Nginx; 2 = Caddy/CDN + Nginx) so clients cannot spoof X-Forwarded-For
   const trustProxyHops = Number(process.env.TRUST_PROXY_HOPS || 1);
   (app as any).set('trust proxy', trustProxyHops);
   app.enableShutdownHooks();
   app.setGlobalPrefix('api');
 
-  // Security Headers (Helmet: HSTS, X-Frame-Options, X-Content-Type-Options, XSS Filter)
   app.use(
     helmet({
       contentSecurityPolicy: false,
@@ -34,7 +31,6 @@ async function bootstrap() {
     }),
   );
 
-  // Strict CORS with HttpOnly Cookie Credentials support
   app.enableCors({
     origin: allowedOrigins,
     credentials: true,
@@ -49,7 +45,6 @@ async function bootstrap() {
     exposedHeaders: ['X-Trace-Id', 'X-Idempotency-Replayed'],
   });
 
-  // Parse HttpOnly cookies (for refresh_token)
   app.use(cookieParser());
 
   app.useGlobalPipes(

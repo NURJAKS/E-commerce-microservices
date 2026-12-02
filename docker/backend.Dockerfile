@@ -1,6 +1,4 @@
-# ============================================================
-# Stage 1: Builder — compiles TypeScript and generates Prisma clients
-# ============================================================
+# Stage 1: build
 FROM node:20-alpine AS builder
 
 RUN apk add --no-cache openssl
@@ -17,9 +15,7 @@ COPY apps ./apps
 
 RUN npm run prisma:generate && npx tsc -p tsconfig.build.json && node scripts/link-paths.js
 
-# ============================================================
-# Stage 2: Production dependencies only (+ Prisma CLI for schema sync)
-# ============================================================
+# Stage 2: production dependencies
 FROM node:20-alpine AS prod-deps
 
 RUN apk add --no-cache openssl
@@ -31,9 +27,7 @@ RUN npm install --omit=dev --legacy-peer-deps --no-audit --no-fund \
   && npm install --no-save --legacy-peer-deps --no-audit --no-fund prisma@5.20.0 \
   && npm cache clean --force
 
-# ============================================================
-# Stage 3: Minimal hardened runtime running as non-root `node` user
-# ============================================================
+# Stage 3: runtime
 FROM node:20-alpine AS runner
 
 RUN apk add --no-cache openssl
@@ -58,5 +52,4 @@ ENV APP_NAME=${APP_NAME}
 
 USER node
 
-# `exec node` ensures Node.js becomes PID 1 and receives SIGTERM directly for graceful shutdown
 CMD ["sh", "-c", "if [ -f apps/${APP_NAME}/prisma/schema.prisma ]; then ./node_modules/.bin/prisma db push --schema=apps/${APP_NAME}/prisma/schema.prisma --skip-generate; fi && exec node dist/backend/apps/${APP_NAME}/src/main.js"]

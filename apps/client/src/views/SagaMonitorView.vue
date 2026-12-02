@@ -381,7 +381,6 @@ onUnmounted(() => {
 
 <template>
   <div class="space-y-6">
-    <!-- Top Header & Live Status Banner -->
     <section
       class="flex flex-col gap-4 rounded-2xl border border-slate-800 bg-slate-900/90 p-6 sm:flex-row sm:items-center sm:justify-between"
     >
@@ -412,7 +411,6 @@ onUnmounted(() => {
         </p>
       </div>
 
-      <!-- Quick Simulation & Reset Controls -->
       <div class="flex flex-wrap items-center gap-2">
         <button
           @click="runDemoSimulation('PAID')"
@@ -435,7 +433,6 @@ onUnmounted(() => {
       </div>
     </section>
 
-    <!-- 5-Node Microservices Flowchart -->
     <section
       class="rounded-2xl border border-slate-800 bg-slate-900/70 p-6 space-y-6"
     >
@@ -469,9 +466,7 @@ onUnmounted(() => {
         </div>
       </div>
 
-      <!-- Nodes Row: API Gateway -> Order Service -> RabbitMQ -> Catalog Service -> Payment Service -->
       <div class="grid grid-cols-1 gap-3 lg:grid-cols-9 lg:items-center">
-        <!-- Node 1: API Gateway -->
         <div
           class="rounded-2xl border-2 p-4 transition-all duration-300 lg:col-span-1"
           :class="nodeCardClass(nodeStates.gateway)"
@@ -491,7 +486,6 @@ onUnmounted(() => {
           </p>
         </div>
 
-        <!-- Arrow 1 -> 2 -->
         <div class="flex flex-col items-center justify-center text-center">
           <span class="text-[11px] font-mono text-slate-400">TCP RPC</span>
           <span
@@ -508,7 +502,6 @@ onUnmounted(() => {
           >
         </div>
 
-        <!-- Node 2: Order Service -->
         <div
           class="rounded-2xl border-2 p-4 transition-all duration-300 lg:col-span-1"
           :class="nodeCardClass(nodeStates.order)"
@@ -529,7 +522,6 @@ onUnmounted(() => {
           </p>
         </div>
 
-        <!-- Arrow 2 -> 3 -->
         <div class="flex flex-col items-center justify-center text-center">
           <span class="text-[11px] font-mono text-amber-400/90"
             >Outbox @1.5s</span
@@ -548,7 +540,6 @@ onUnmounted(() => {
           >
         </div>
 
-        <!-- Node 3: RabbitMQ -->
         <div
           class="rounded-2xl border-2 p-4 transition-all duration-300 lg:col-span-1"
           :class="nodeCardClass(nodeStates.rabbitmq)"
@@ -569,7 +560,6 @@ onUnmounted(() => {
           </p>
         </div>
 
-        <!-- Arrow 3 -> 4 -->
         <div class="flex flex-col items-center justify-center text-center">
           <span class="text-[11px] font-mono text-slate-400">AMQP Event</span>
           <span
@@ -584,7 +574,6 @@ onUnmounted(() => {
           <span class="text-[10px] font-mono text-slate-500">Reserve Stock</span>
         </div>
 
-        <!-- Node 4: Catalog Service -->
         <div
           class="rounded-2xl border-2 p-4 transition-all duration-300 lg:col-span-1"
           :class="nodeCardClass(nodeStates.catalog)"
@@ -606,7 +595,6 @@ onUnmounted(() => {
           </p>
         </div>
 
-        <!-- Arrow 4 -> 5 -->
         <div class="flex flex-col items-center justify-center text-center">
           <span class="text-[11px] font-mono text-slate-400"
             >stock.reserved</span
@@ -625,7 +613,6 @@ onUnmounted(() => {
           <span class="text-[10px] font-mono text-slate-500">Charge Order</span>
         </div>
 
-        <!-- Node 5: Payment Service -->
         <div
           class="rounded-2xl border-2 p-4 transition-all duration-300 lg:col-span-1"
           :class="nodeCardClass(nodeStates.payment)"
@@ -649,7 +636,6 @@ onUnmounted(() => {
         </div>
       </div>
 
-      <!-- Reverse Compensating Transaction Arrow (Lights up Red on FAILED) -->
       <div
         class="rounded-xl border-2 border-dashed p-4 transition-all duration-300"
         :class="
@@ -680,7 +666,6 @@ onUnmounted(() => {
       </div>
     </section>
 
-    <!-- Live Terminal Event Log -->
     <section
       class="overflow-hidden rounded-2xl border border-slate-800 bg-slate-950 shadow-xl"
     >

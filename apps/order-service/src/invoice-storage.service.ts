@@ -36,7 +36,6 @@ export class InvoiceStorageService {
       credentials,
     });
 
-    // Public-endpoint client ensures SigV4 Host header matches browser direct downloads
     this.presignClient = new S3Client({
       endpoint: publicUrl,
       region: 'us-east-1',
@@ -45,9 +44,6 @@ export class InvoiceStorageService {
     });
   }
 
-  /**
-   * Generates a 60-second Presigned GET URL for a private PDF invoice stored in MinIO.
-   */
   async createPresignedDownloadUrl(
     invoiceKey: string,
     orderId: string,
@@ -72,9 +68,6 @@ export class InvoiceStorageService {
     };
   }
 
-  /**
-   * Fallback generator if a user downloads an invoice for an order paid before async PDF storage finished.
-   */
   async ensureFallbackInvoice(order: {
     id: string;
     userId: string;

@@ -72,7 +72,6 @@ export class PaymentService implements OnModuleInit {
       `[Saga] [traceId=${traceId || 'n/a'}] Processing payment for order ${event.orderId} ($${event.totalAmount})`,
     );
 
-    // Consumer-level idempotency: prevent double-charging if RabbitMQ redelivers an event (At-Least-Once Delivery)
     const existingSuccess = await this.prisma.payment.findFirst({
       where: { orderId: event.orderId, status: 'SUCCESS' },
     });
@@ -83,7 +82,6 @@ export class PaymentService implements OnModuleInit {
       return;
     }
 
-    // Real Stripe Checkout Test Mode path (asynchronous settlement via signed webhook)
     if (this.stripe) {
       const existingStripeSession = await this.prisma.payment.findFirst({
         where: {
@@ -154,7 +152,6 @@ export class PaymentService implements OnModuleInit {
       return;
     }
 
-    // Fallback deterministic mock PSP path (zero external API keys required for local demo/CI)
     const pendingPayment = await this.prisma.payment.create({
       data: {
         orderId: event.orderId,
@@ -225,12 +222,6 @@ export class PaymentService implements OnModuleInit {
     );
   }
 
-  /**
-   * Processes asynchronous Stripe webhooks:
-   * 1. Verifies cryptographic HMAC-SHA256 `Stripe-Signature` on the exact raw HTTP body bytes.
-   * 2. Deduplicates duplicate Stripe webhook deliveries atomically via `ProcessedEvent` PK (Inbox Pattern).
-   * 3. Emits `payment.succeeded` or `payment.failed` to drive the Choreography Saga.
-   */
   async handleStripeWebhook(
     rawBody: string,
     signature: string,
@@ -455,7 +446,6 @@ export class PaymentService implements OnModuleInit {
       `[Refund Saga] [traceId=${traceId || 'n/a'}] [eventId=${resolvedEventId}] Processing refund for order ${event.orderId} ($${event.amount})`,
     );
 
-    // Domain-level idempotency check: never refund the same order twice
     const existingRefunded = await this.prisma.payment.findFirst({
       where: { orderId: event.orderId, status: 'REFUNDED' },
     });
@@ -493,7 +483,6 @@ export class PaymentService implements OnModuleInit {
       );
       refundTransactionId = stripeRefund.id;
     } else {
-      // Simulate external PSP refund latency in mock mode
       await new Promise((resolve) => setTimeout(resolve, 200));
     }
 
@@ -565,7 +554,6 @@ export class PaymentService implements OnModuleInit {
     });
     if (!payment) return null;
 
-    // IDOR protection: only the owning customer or an ADMIN may inspect payment details
     if (userId && payment.userId !== userId && userRole !== UserRole.ADMIN) {
       throw new ForbiddenException(
         'Access denied: you can only view payment details for your own orders',

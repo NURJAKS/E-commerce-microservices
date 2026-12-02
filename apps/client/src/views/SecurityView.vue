@@ -141,7 +141,6 @@ async function handleDisable2fa() {
 
 <template>
   <div class="max-w-4xl mx-auto space-y-6">
-    <!-- Header -->
     <section
       class="rounded-2xl border border-slate-800 bg-slate-900/80 p-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
     >
@@ -161,7 +160,6 @@ async function handleDisable2fa() {
       </div>
     </section>
 
-    <!-- Active Sessions Panel -->
     <section
       class="rounded-2xl border border-slate-800 bg-slate-900/80 p-6 space-y-4"
     >
@@ -239,7 +237,6 @@ async function handleDisable2fa() {
       </div>
     </section>
 
-    <!-- Two-Factor Authentication Panel -->
     <section
       class="rounded-2xl border border-slate-800 bg-slate-900/80 p-6 space-y-4"
     >
@@ -277,7 +274,6 @@ async function handleDisable2fa() {
         </span>
       </div>
 
-      <!-- Already enabled: Disable flow -->
       <div v-if="authStore.user?.totpEnabled" class="space-y-3">
         <p class="text-xs text-slate-300">
           {{ t('security.twoFaActiveHint') }}
@@ -302,7 +298,6 @@ async function handleDisable2fa() {
         </form>
       </div>
 
-      <!-- Setup in progress: QR Code + Confirm -->
       <div
         v-else-if="totpSetup"
         class="grid grid-cols-1 gap-6 sm:grid-cols-2 items-center rounded-xl border border-indigo-500/30 bg-indigo-950/20 p-5"
@@ -347,7 +342,6 @@ async function handleDisable2fa() {
         </form>
       </div>
 
-      <!-- Not enabled yet: Start setup -->
       <div v-else>
         <button
           @click="handleStart2faSetup"

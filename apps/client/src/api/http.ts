@@ -34,7 +34,6 @@ function getOrCreateViewerId(): string {
   return id;
 }
 
-// Request Interceptor: automatically attach Bearer token & anonymous X-Viewer-Id
 http.interceptors.request.use((config: InternalAxiosRequestConfig) => {
   const token = accessTokenGetter();
   if (config.headers) {
@@ -66,7 +65,6 @@ function processQueue(error: unknown, token: string | null = null) {
   failedQueue = [];
 }
 
-// Response Interceptor: handle 401, queue requests, rotate Refresh Token via /api/auth/refresh
 http.interceptors.response.use(
   (response) => response,
   async (error: AxiosError) => {

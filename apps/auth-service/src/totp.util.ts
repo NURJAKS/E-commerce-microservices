@@ -47,9 +47,6 @@ export function generateBase32Secret(numBytes = 20): string {
   return base32Encode(crypto.randomBytes(numBytes));
 }
 
-/**
- * Generates a 6-digit RFC 6238 TOTP code (30s step, HMAC-SHA1) compatible with Google Authenticator.
- */
 export function generateTotpToken(
   base32Secret: string,
   stepOffset = 0,
@@ -117,10 +114,6 @@ function deriveTotpEncryptionKey(): Buffer {
   return crypto.createHash('sha256').update(rawKey).digest();
 }
 
-/**
- * Encrypts a Base32 TOTP secret at rest using AES-256-GCM.
- * Format: `enc:v1:<ivHex>:<authTagHex>:<cipherHex>`
- */
 export function encryptTotpSecret(plainSecret: string): string {
   const key = deriveTotpEncryptionKey();
   const iv = crypto.randomBytes(12);
@@ -133,10 +126,6 @@ export function encryptTotpSecret(plainSecret: string): string {
   return `${TOTP_CIPHER_PREFIX}${iv.toString('hex')}:${authTag.toString('hex')}:${encrypted.toString('hex')}`;
 }
 
-/**
- * Decrypts an AES-256-GCM encrypted TOTP secret stored at rest.
- * Falls back transparently if an unencrypted legacy Base32 value is encountered.
- */
 export function decryptTotpSecret(stored: string): string {
   if (!stored || !stored.startsWith(TOTP_CIPHER_PREFIX)) {
     return stored;
